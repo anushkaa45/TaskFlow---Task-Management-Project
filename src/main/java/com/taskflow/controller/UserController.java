@@ -20,6 +20,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -465,6 +466,22 @@ public class UserController {
     @GetMapping("/email/{email}")
     public ResponseEntity<UserResponseDTO> getUserByEmail(
             @PathVariable String email) {
+
+        UserResponseDTO user = userService.getUserByEmail(email);
+
+        return ResponseEntity.ok(user);
+    }
+
+    // Get currently authenticated user's profile
+    @Operation(
+            summary = "Get current user",
+            description = "Returns the profile of the currently authenticated user."
+    )
+    @GetMapping("/me")
+    public ResponseEntity<UserResponseDTO> getCurrentUser(
+            Authentication authentication) {
+
+        String email = authentication.getName();
 
         UserResponseDTO user = userService.getUserByEmail(email);
 
