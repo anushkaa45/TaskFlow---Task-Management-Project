@@ -1,6 +1,10 @@
 
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import {
+  NavLink,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
 
 import {
   LayoutDashboard,
@@ -14,28 +18,35 @@ import {
   Bell,
   Search,
   ChevronDown,
-  UserCircle,
+  Sparkles,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
 
 const navigation = [
-  { name: "Dashboard", icon: LayoutDashboard },
-  { name: "My Projects", icon: FolderKanban },
-  { name: "My Tasks", icon: CheckSquare },
-  { name: "Team", icon: Users },
-  { name: "Calendar", icon: CalendarDays },
+  { name: "Dashboard", path: "/", icon: LayoutDashboard },
+  { name: "My Projects", path: "/projects", icon: FolderKanban },
+  { name: "My Tasks", path: "/tasks", icon: CheckSquare },
+  { name: "Team", path: "/team", icon: Users },
+  { name: "Calendar", path: "/calendar", icon: CalendarDays },
 ];
 
 export default function DashboardLayout({ children }) {
   const { user, setUser } = useAuth();
+
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [profileOpen, setProfileOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const userName = user?.name || user?.email || "User";
   const userEmail = user?.email || "";
   const userRole = user?.role || "MEMBER";
+
+  const firstName = user?.name
+    ? user.name.trim().split(" ")[0]
+    : "there";
 
   const initials = userName
     .split(" ")
@@ -51,52 +62,73 @@ export default function DashboardLayout({ children }) {
   };
 
   return (
-    <div className="min-h-screen bg-surface md:flex">
+    <div className="min-h-screen bg-slate-50 md:flex">
+
+      {/* Mobile Header */}
+      <div className="flex items-center justify-between bg-slate-950 px-5 py-4 text-white md:hidden">
+        <h1 className="text-2xl font-extrabold tracking-tight">
+          Task<span className="text-indigo-400">Flow</span>
+        </h1>
+
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          aria-label="Toggle menu"
+        >
+          <Menu size={24} />
+        </button>
+      </div>
 
       {/* Sidebar */}
-      <aside className="flex w-full flex-col bg-sidebar text-white md:fixed md:inset-y-0 md:w-64">
-
-        <div className="flex items-center justify-between px-6 py-6">
-          <h1 className="text-2xl font-bold tracking-tight">
+      <aside
+        className={`${
+          mobileMenuOpen ? "flex" : "hidden"
+        } w-full flex-col bg-slate-950 text-white md:fixed md:inset-y-0 md:flex md:w-64`}
+      >
+        {/* Logo */}
+        <div className="hidden items-center px-6 py-7 md:flex">
+          <h1 className="text-2xl font-extrabold tracking-tight">
             Task<span className="text-indigo-400">Flow</span>
           </h1>
-
-          <button className="md:hidden" aria-label="Open menu">
-            <Menu size={22} />
-          </button>
         </div>
 
-        <p className="px-6 pb-3 text-xs font-semibold uppercase tracking-widest text-slate-400">
-          Workspace
-        </p>
+        <div className="px-6 pb-4">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-500">
+            Workspace
+          </p>
+        </div>
 
+        {/* Navigation */}
         <nav className="flex-1 space-y-2 px-4">
-          {navigation.map((item, index) => {
+          {navigation.map((item) => {
             const Icon = item.icon;
 
             return (
-              <a
+              <NavLink
                 key={item.name}
-                href="#"
-                onClick={(e) => e.preventDefault()}
-                className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm transition ${
-                  index === 0
-                    ? "bg-indigo-600 font-semibold text-white"
-                    : "text-slate-300 hover:bg-white/10 hover:text-white"
-                }`}
+                to={item.path}
+                end={item.path === "/"}
+                onClick={() => setMobileMenuOpen(false)}
+                className={({ isActive }) =>
+                  `group flex items-center gap-3 rounded-xl px-4 py-3 text-sm transition-all duration-200 ${
+                    isActive
+                      ? "bg-gradient-to-r from-indigo-600 to-violet-600 font-semibold text-white shadow-lg shadow-indigo-950/30"
+                      : "text-slate-400 hover:bg-white/10 hover:text-white"
+                  }`
+                }
               >
                 <Icon size={19} />
                 {item.name}
-              </a>
+              </NavLink>
             );
           })}
         </nav>
 
+        {/* Sidebar Bottom */}
         <div className="space-y-2 border-t border-white/10 p-4">
-
           <button
             type="button"
-            className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-300 hover:bg-white/10"
+            className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-400 transition hover:bg-white/10 hover:text-white"
           >
             <Settings size={19} />
             Settings
@@ -105,23 +137,21 @@ export default function DashboardLayout({ children }) {
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-300 hover:bg-white/10"
+            className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-400 transition hover:bg-red-500/10 hover:text-red-400"
           >
             <LogOut size={19} />
             Logout
           </button>
-
         </div>
       </aside>
 
-      {/* Main content */}
+      {/* Main Content */}
       <main className="min-w-0 flex-1 md:ml-64">
 
-        {/* Header */}
-        <header className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4 md:px-8">
-
+        {/* Top Header */}
+        <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200/80 bg-white/90 px-5 py-4 backdrop-blur-xl md:px-8">
           <div>
-            <h2 className="text-lg font-semibold text-slate-800">
+            <h2 className="text-lg font-bold text-slate-800">
               Workspace
             </h2>
 
@@ -130,110 +160,129 @@ export default function DashboardLayout({ children }) {
             </p>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 md:gap-5">
 
+            {/* Search */}
             <button
               type="button"
-              className="text-slate-500 hover:text-indigo-600"
               aria-label="Search"
+              className="rounded-xl p-2 text-slate-500 transition hover:bg-indigo-50 hover:text-indigo-600"
             >
               <Search size={20} />
             </button>
 
+            {/* Notifications */}
             <button
               type="button"
-              className="relative text-slate-500 hover:text-indigo-600"
               aria-label="Notifications"
+              className="relative rounded-xl p-2 text-slate-500 transition hover:bg-indigo-50 hover:text-indigo-600"
             >
               <Bell size={20} />
-              <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-red-500" />
+              <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white" />
             </button>
 
-            {/* User Profile */}
+            {/* Profile */}
             <div className="relative">
-
               <button
                 type="button"
                 onClick={() => setProfileOpen(!profileOpen)}
                 className="flex items-center gap-2 rounded-xl p-2 transition hover:bg-slate-100"
               >
-
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-100 font-semibold text-indigo-700">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 font-bold text-white shadow-md">
                   {initials}
                 </div>
 
                 <div className="hidden text-left sm:block">
-                  <p className="max-w-36 truncate text-sm font-semibold text-slate-800">
+                  <p className="max-w-36 truncate text-sm font-bold text-slate-800">
                     {userName}
                   </p>
 
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs font-medium text-slate-500">
                     {userRole.replace("_", " ")}
                   </p>
                 </div>
 
-                <ChevronDown
-                  size={16}
-                  className="text-slate-500"
-                />
-
+                <ChevronDown size={16} className="text-slate-500" />
               </button>
 
               {/* Profile Dropdown */}
               {profileOpen && (
-                <div className="absolute right-0 z-50 mt-3 w-64 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
-
+                <div className="absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
                   <div className="border-b border-slate-100 px-3 py-3">
-
-                    <div className="flex items-center gap-3">
-
-                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-100 font-semibold text-indigo-700">
-                        {initials}
-                      </div>
-
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-slate-800">
-                          {userName}
-                        </p>
-
-                        <p className="truncate text-xs text-slate-500">
-                          {userEmail}
-                        </p>
-                      </div>
-
-                    </div>
-
-                    <p className="mt-3 rounded-lg bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-700">
-                      Role: {userRole.replace("_", " ")}
+                    <p className="font-bold text-slate-800">
+                      {userName}
                     </p>
 
+                    <p className="mt-1 truncate text-xs text-slate-500">
+                      {userEmail}
+                    </p>
+
+                    <p className="mt-3 rounded-lg bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700">
+                      Role: {userRole.replace("_", " ")}
+                    </p>
                   </div>
 
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="mt-2 flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-red-600 hover:bg-red-50"
+                    className="mt-2 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-rose-600 transition hover:bg-rose-50"
                   >
                     <LogOut size={18} />
                     Logout
                   </button>
-
                 </div>
               )}
-
             </div>
-
           </div>
         </header>
 
         {/* Page Content */}
         <section
           className="p-5 md:p-8"
-          onClick={() => profileOpen && setProfileOpen(false)}
+          onClick={() => {
+            if (profileOpen) setProfileOpen(false);
+          }}
         >
+
+          {/* Welcome Banner - Dashboard Only */}
+          {location.pathname === "/" && (
+            <div className="relative mb-10 overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-700 via-indigo-600 to-violet-600 p-7 text-white shadow-xl shadow-indigo-200/60 md:p-10">
+
+              {/* Decorative Shapes */}
+              <div className="pointer-events-none absolute -right-12 -top-20 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
+
+              <div className="pointer-events-none absolute -bottom-24 right-1/3 h-56 w-56 rounded-full bg-violet-300/20 blur-3xl" />
+
+              <div className="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
+
+                <div>
+                  <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-indigo-50 backdrop-blur-md">
+                    <Sparkles size={14} />
+                    Your Workspace
+                  </div>
+
+                  <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl lg:text-5xl">
+                    Welcome, {firstName}! 👋
+                  </h1>
+
+                  <p className="mt-4 max-w-xl text-sm leading-7 text-indigo-100 md:text-base">
+                    Ready to make today productive? Manage your
+                    projects, organize your tasks and keep your
+                    team moving forward.
+                  </p>
+                </div>
+
+                {/* Decorative Icon */}
+                <div className="hidden h-32 w-32 shrink-0 items-center justify-center rounded-3xl border border-white/20 bg-white/10 text-6xl shadow-lg backdrop-blur-md md:flex">
+                  🚀
+                </div>
+
+              </div>
+            </div>
+          )}
+
           {children}
         </section>
-
       </main>
     </div>
   );

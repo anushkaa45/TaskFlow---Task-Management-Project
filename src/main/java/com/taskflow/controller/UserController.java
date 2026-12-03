@@ -1,6 +1,7 @@
 
 package com.taskflow.controller;
 
+import com.taskflow.dto.request.SetPasswordRequestDTO;
 import com.taskflow.dto.request.UserRequestDTO;
 import com.taskflow.dto.request.UserUpdateRequestDTO;
 import com.taskflow.dto.response.UserResponseDTO;
@@ -486,5 +487,21 @@ public class UserController {
         UserResponseDTO user = userService.getUserByEmail(email);
 
         return ResponseEntity.ok(user);
+    }
+
+    // Set password for the currently authenticated Google user
+    @PutMapping("/me/password")
+    public ResponseEntity<Void> setPassword(
+            @Valid @RequestBody SetPasswordRequestDTO requestDTO,
+            Authentication authentication) {
+
+        String email = authentication.getName();
+
+        userService.setPasswordForCurrentUser(
+                email,
+                requestDTO.getPassword()
+        );
+
+        return ResponseEntity.noContent().build();
     }
 }

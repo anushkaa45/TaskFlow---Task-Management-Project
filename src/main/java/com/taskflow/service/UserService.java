@@ -165,4 +165,24 @@ public class UserService {
 
         return mapToResponse(user);
     }
+
+    public void setPasswordForCurrentUser(
+            String email,
+            String rawPassword) {
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("User not found")
+                );
+
+        if (user.getPassword() != null) {
+            throw new IllegalStateException(
+                    "Password is already set for this account"
+            );
+        }
+
+        user.setPassword(passwordEncoder.encode(rawPassword));
+
+        userRepository.save(user);
+    }
 }

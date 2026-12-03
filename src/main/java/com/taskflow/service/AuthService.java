@@ -3,7 +3,7 @@ package com.taskflow.service;
 
 import com.taskflow.dto.request.LoginRequestDTO;
 import com.taskflow.dto.response.AuthResponseDTO;
-import com.taskflow.entity.AuthProvider;
+import com.taskflow.entity.User;
 import com.taskflow.repository.UserRepository;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -36,21 +36,31 @@ public class AuthService {
 
     public AuthResponseDTO login(LoginRequestDTO request) {
 
-        // Only LOCAL accounts can use email/password login
-        boolean isLocalAccount = userRepository
-                .findByEmail(request.getEmail())
-                .map(user -> user.getAuthProvider() == AuthProvider.LOCAL)
-                .orElse(false);
+        String email = request.getEmail().trim().toLowerCase();
 
-        if (!isLocalAccount) {
-            throw new BadCredentialsException("Invalid email or password");
+        // Find the registered account
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() ->
+                        new BadCredentialsException(
+                                "Invalid email or password"
+                        )
+                );
+
+        // Google-only accounts without passwords cannot use
+        // email and password authentication.
+        if (user.getPassword() == null ||
+                user.getPassword().isBlank()) {
+
+            throw new BadCredentialsException(
+                    "Please set a password before using email login"
+            );
         }
 
-        // Verify email and password
+        // Authenticate using Spring Security
         Authentication authentication =
                 authenticationManager.authenticate(
                         new UsernamePasswordAuthenticationToken(
-                                request.getEmail(),
+                                email,
                                 request.getPassword()
                         )
                 );
@@ -59,10 +69,10 @@ public class AuthService {
         UserDetails userDetails =
                 (UserDetails) authentication.getPrincipal();
 
-        // Generate TaskFlow JWT token
+        // Generate JWT token
         String token = jwtService.generateToken(userDetails);
 
-        // Return token response
+        // Return authentication response
         return new AuthResponseDTO(
                 token,
                 "Bearer",
