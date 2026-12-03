@@ -6,6 +6,11 @@ const userService = {
     const response = await api.get("/users/me");
     return response.data;
   },
+
+  getAllUsers: async () => {
+    const response = await api.get("/users");
+    return response.data;
+  },
 };
 
 export default userService;
