@@ -156,6 +156,9 @@ public class UserService {
 
     public UserResponseDTO getUserByEmail(String email) {
 
+        // Added permission check: only ADMIN can retrieve users by email
+        checkAdminAccess();
+
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(

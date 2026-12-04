@@ -1,4 +1,3 @@
-
 package com.taskflow.repository;
 
 import com.taskflow.entity.Comment;
@@ -10,9 +9,12 @@ import java.util.List;
 @Repository
 public interface CommentRepository extends JpaRepository<Comment, Long> {
 
-    // Find all comments belonging to a particular task
+    // Fetch all comments for a task
     List<Comment> findByTask_Id(Long taskId);
 
-    // Find all comments written by a particular user
+    // Fetch comments for a task, newest first
+    List<Comment> findByTask_IdOrderByCreatedAtDesc(Long taskId);
+
+    // Fetch comments written by a user
     List<Comment> findByUser_Id(Long userId);
 }

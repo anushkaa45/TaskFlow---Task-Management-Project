@@ -57,7 +57,8 @@ public class CommentService {
                 comment.getTask().getId(),
                 comment.getUser().getId(),
                 comment.getUser().getName(),
-                comment.getCreatedAt()
+                comment.getCreatedAt(),
+                comment.getUpdatedAt()
         );
     }
 
@@ -72,7 +73,8 @@ public class CommentService {
         }
 
         if ("PROJECT_MANAGER".equals(role)
-                && task.getProject().getCreatedBy().getId().equals(currentUserId)) {
+                && task.getProject().getCreatedBy()
+                .getId().equals(currentUserId)) {
             return;
         }
 
@@ -86,6 +88,34 @@ public class CommentService {
                 "You are not allowed to access comments in this project");
     }
 
+    // Check whether logged-in user can edit a comment
+    private void checkCommentEditAccess(Comment comment) {
+
+        String role = authenticatedUserService.getCurrentUserRole();
+        Long currentUserId = authenticatedUserService.getCurrentUserId();
+
+        // Admin can edit any comment
+        if ("ADMIN".equals(role)) {
+            return;
+        }
+
+        // Project Manager can edit comments in their own projects
+        if ("PROJECT_MANAGER".equals(role)
+                && comment.getTask().getProject()
+                .getCreatedBy().getId().equals(currentUserId)) {
+            return;
+        }
+
+        // A user can edit their own comment
+        if (comment.getUser().getId().equals(currentUserId)) {
+            checkProjectAccess(comment.getTask());
+            return;
+        }
+
+        throw new AccessDeniedException(
+                "You are not allowed to edit this comment");
+    }
+
     // Add a comment
     @Transactional
     public CommentResponseDTO addComment(CommentRequestDTO request) {
@@ -94,10 +124,9 @@ public class CommentService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Task not found with id: " + request.getTaskId()));
 
-        // Verify project access
         checkProjectAccess(task);
 
-        // Always identify the author using the authenticated user
+        // Identify author using authenticated user
         User user = userRepository.findById(
                         authenticatedUserService.getCurrentUserId())
                 .orElseThrow(() -> new ResourceNotFoundException(
@@ -105,13 +134,13 @@ public class CommentService {
 
         Comment comment = new Comment();
 
-        comment.setContent(request.getContent());
+        comment.setContent(request.getContent().trim());
         comment.setTask(task);
         comment.setUser(user);
 
         Comment savedComment = commentRepository.save(comment);
 
-        // Notify the assigned user, if different from the commenter
+        // Notify assigned user if different from commenter
         if (task.getAssignedTo() != null) {
 
             Long assignedUserId = task.getAssignedTo().getId();
@@ -120,7 +149,8 @@ public class CommentService {
 
                 notificationService.createNotification(
                         assignedUserId,
-                        "A new comment was added to your task: " + task.getTitle(),
+                        "A new comment was added to your task: "
+                                + task.getTitle(),
                         NotificationType.NEW_COMMENT
                 );
             }
@@ -130,6 +160,7 @@ public class CommentService {
     }
 
     // Get comments for a particular task
+    // Latest comments appear first
     @Transactional(readOnly = true)
     public List<CommentResponseDTO> getCommentsByTask(Long taskId) {
 
@@ -139,7 +170,8 @@ public class CommentService {
 
         checkProjectAccess(task);
 
-        return commentRepository.findByTask_Id(taskId)
+        return commentRepository
+                .findByTask_IdOrderByCreatedAtDesc(taskId)
                 .stream()
                 .map(this::mapToResponse)
                 .toList();
@@ -177,6 +209,34 @@ public class CommentService {
                 .toList();
     }
 
+    // Edit a comment
+    @Transactional
+    public CommentResponseDTO updateComment(
+            Long commentId, String content) {
+
+        Comment comment = commentRepository.findById(commentId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Comment not found with id: " + commentId));
+
+        checkCommentEditAccess(comment);
+
+        if (content == null || content.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Comment content cannot be empty");
+        }
+
+        if (content.trim().length() > 2000) {
+            throw new IllegalArgumentException(
+                    "Comment cannot exceed 2000 characters");
+        }
+
+        comment.setContent(content.trim());
+
+        Comment updatedComment = commentRepository.save(comment);
+
+        return mapToResponse(updatedComment);
+    }
+
     // Delete a comment
     @Transactional
     public void deleteComment(Long commentId) {
@@ -194,17 +254,19 @@ public class CommentService {
             return;
         }
 
-        // A user can delete their own comment
-        if (comment.getUser().getId().equals(currentUserId)) {
-            checkProjectAccess(comment.getTask());
-            commentRepository.delete(comment);
-            return;
-        }
-
         // Project Manager can delete comments in their own projects
         if ("PROJECT_MANAGER".equals(role)
                 && comment.getTask().getProject()
                 .getCreatedBy().getId().equals(currentUserId)) {
+
+            commentRepository.delete(comment);
+            return;
+        }
+
+        // A user can delete their own comment
+        if (comment.getUser().getId().equals(currentUserId)) {
+
+            checkProjectAccess(comment.getTask());
 
             commentRepository.delete(comment);
             return;

@@ -78,7 +78,9 @@ class CommentServiceTest {
         );
 
         verify(taskRepository, times(1)).findById(1L);
-        verify(commentRepository, never()).findByTask_Id(anyLong());
+
+        verify(commentRepository, never())
+                .findByTask_IdOrderByCreatedAtDesc(anyLong());
     }
 
     @Test
@@ -118,6 +120,7 @@ class CommentServiceTest {
         when(savedComment.getCreatedAt()).thenReturn(
                 java.time.LocalDateTime.now()
         );
+
         when(task.getId()).thenReturn(1L);
 
         CommentResponseDTO response = commentService.addComment(request);
@@ -175,6 +178,7 @@ class CommentServiceTest {
         when(savedComment.getCreatedAt()).thenReturn(
                 java.time.LocalDateTime.now()
         );
+
         when(task.getId()).thenReturn(1L);
 
         CommentResponseDTO response = commentService.addComment(request);
@@ -258,8 +262,6 @@ class CommentServiceTest {
     void getCommentsByTask_success() {
 
         Task task = mock(Task.class);
-        Project project = mock(Project.class);
-        User creator = mock(User.class);
         Comment comment = mock(Comment.class);
         User author = mock(User.class);
 
@@ -272,7 +274,8 @@ class CommentServiceTest {
         when(authenticatedUserService.getCurrentUserId())
                 .thenReturn(10L);
 
-        when(commentRepository.findByTask_Id(1L))
+        when(commentRepository
+                .findByTask_IdOrderByCreatedAtDesc(1L))
                 .thenReturn(List.of(comment));
 
         when(comment.getId()).thenReturn(100L);
@@ -293,7 +296,8 @@ class CommentServiceTest {
         assertEquals(1, result.size());
         assertEquals("Test comment", result.get(0).getContent());
 
-        verify(commentRepository).findByTask_Id(1L);
+        verify(commentRepository)
+                .findByTask_IdOrderByCreatedAtDesc(1L);
     }
 
     @Test
@@ -324,7 +328,7 @@ class CommentServiceTest {
         );
 
         verify(commentRepository, never())
-                .findByTask_Id(anyLong());
+                .findByTask_IdOrderByCreatedAtDesc(anyLong());
     }
 
     @Test
@@ -337,6 +341,7 @@ class CommentServiceTest {
 
         when(authenticatedUserService.getCurrentUserRole())
                 .thenReturn("ADMIN");
+
         when(authenticatedUserService.getCurrentUserId())
                 .thenReturn(10L);
 
@@ -378,6 +383,7 @@ class CommentServiceTest {
 
         when(authenticatedUserService.getCurrentUserRole())
                 .thenReturn("MEMBER");
+
         when(authenticatedUserService.getCurrentUserId())
                 .thenReturn(10L);
 
@@ -507,7 +513,6 @@ class CommentServiceTest {
     void deleteComment_projectManagerSuccess() {
 
         Comment comment = mock(Comment.class);
-        User commentOwner = mock(User.class);
         User creator = mock(User.class);
         Task task = mock(Task.class);
         Project project = mock(Project.class);
@@ -520,9 +525,6 @@ class CommentServiceTest {
 
         when(authenticatedUserService.getCurrentUserId())
                 .thenReturn(10L);
-
-        when(comment.getUser()).thenReturn(commentOwner);
-        when(commentOwner.getId()).thenReturn(20L);
 
         when(comment.getTask()).thenReturn(task);
         when(task.getProject()).thenReturn(project);
@@ -652,7 +654,6 @@ class CommentServiceTest {
         request.setTaskId(1L);
 
         Task task = mock(Task.class);
-        Project project = mock(Project.class);
         User commenter = mock(User.class);
         User assignedUser = mock(User.class);
         Comment savedComment = mock(Comment.class);
@@ -685,6 +686,7 @@ class CommentServiceTest {
         when(savedComment.getUser()).thenReturn(commenter);
         when(savedComment.getCreatedAt())
                 .thenReturn(java.time.LocalDateTime.now());
+
         when(task.getId()).thenReturn(1L);
 
         commentService.addComment(request);

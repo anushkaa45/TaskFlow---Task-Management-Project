@@ -2,6 +2,7 @@
 package com.taskflow.controller;
 
 import com.taskflow.dto.request.CommentRequestDTO;
+import com.taskflow.dto.request.CommentUpdateRequestDTO;
 import com.taskflow.dto.response.CommentResponseDTO;
 import com.taskflow.dto.response.ErrorResponseDTO;
 import com.taskflow.service.CommentService;
@@ -353,5 +354,25 @@ public class CommentController {
         commentService.deleteComment(commentId);
 
         return ResponseEntity.noContent().build();
+    }
+
+    // Update an existing comment
+    @Operation(
+            summary = "Update a comment",
+            description = "Updates a comment according to the authenticated user's permissions."
+    )
+    @PutMapping("/{commentId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER', 'MEMBER')")
+    public ResponseEntity<CommentResponseDTO> updateComment(
+            @PathVariable Long commentId,
+            @Valid @RequestBody CommentUpdateRequestDTO request) {
+
+        CommentResponseDTO response =
+                commentService.updateComment(
+                        commentId,
+                        request.getContent()
+                );
+
+        return ResponseEntity.ok(response);
     }
 }
