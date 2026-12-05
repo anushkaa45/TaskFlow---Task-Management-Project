@@ -1,5 +1,6 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+
 import {
   NavLink,
   useNavigate,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
+import { getUnreadCount } from "../services/notificationService";
 
 const navigation = [
   { name: "Dashboard", path: "/", icon: LayoutDashboard },
@@ -39,6 +41,26 @@ export default function DashboardLayout({ children }) {
 
   const [profileOpen, setProfileOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  // Fetch unread notification count
+  const fetchUnreadCount = async () => {
+    try {
+      const count = await getUnreadCount();
+      setUnreadCount(Number(count) || 0);
+    } catch (error) {
+      console.error("Failed to fetch unread notification count:", error);
+    }
+  };
+
+  // Refresh count when route changes and periodically
+  useEffect(() => {
+    fetchUnreadCount();
+
+    const intervalId = setInterval(fetchUnreadCount, 30000);
+
+    return () => clearInterval(intervalId);
+  }, [location.pathname]);
 
   const userName = user?.name || user?.email || "User";
   const userEmail = user?.email || "";
@@ -59,6 +81,10 @@ export default function DashboardLayout({ children }) {
     localStorage.removeItem("taskflow_token");
     setUser(null);
     navigate("/login", { replace: true });
+  };
+
+  const handleNotificationsClick = () => {
+    navigate("/notifications");
   };
 
   return (
@@ -150,6 +176,7 @@ export default function DashboardLayout({ children }) {
 
         {/* Top Header */}
         <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200/80 bg-white/90 px-5 py-4 backdrop-blur-xl md:px-8">
+
           <div>
             <h2 className="text-lg font-bold text-slate-800">
               Workspace
@@ -171,14 +198,23 @@ export default function DashboardLayout({ children }) {
               <Search size={20} />
             </button>
 
-            {/* Notifications */}
+            {/* Functional Notifications Bell */}
             <button
               type="button"
-              aria-label="Notifications"
+              onClick={handleNotificationsClick}
+              aria-label={`Notifications, ${unreadCount} unread`}
+              title="View notifications"
               className="relative rounded-xl p-2 text-slate-500 transition hover:bg-indigo-50 hover:text-indigo-600"
             >
-              <Bell size={20} />
-              <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white" />
+              <Bell size={22} />
+
+              {unreadCount > 0 && (
+                <>
+                  <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-rose-500 px-1 text-[10px] font-bold text-white">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                </>
+              )}
             </button>
 
             {/* Profile */}

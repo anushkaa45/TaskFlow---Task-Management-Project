@@ -10,6 +10,7 @@ import ManagerDashboard from "./pages/ManagerDashboard";
 import MemberDashboard from "./pages/MemberDashboard";
 import Projects from "./pages/Projects";
 import Tasks from "./pages/Tasks";
+import Notifications from "./pages/Notifications";
 import Login from "./pages/Login";
 import OAuthCallback from "./pages/OAuthCallback";
 
@@ -58,6 +59,11 @@ function App() {
                   <Route
                     path="/tasks"
                     element={<Tasks />}
+                  />
+
+                  <Route
+                    path="/notifications"
+                    element={<Notifications />}
                   />
 
                   <Route
