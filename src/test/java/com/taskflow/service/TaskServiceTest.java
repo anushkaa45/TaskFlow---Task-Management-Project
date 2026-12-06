@@ -11,7 +11,6 @@ import com.taskflow.repository.ProjectMemberRepository;
 import com.taskflow.repository.TaskRepository;
 import com.taskflow.repository.UserRepository;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -29,7 +28,6 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.junit.jupiter.api.AssertionsKt.assertNotNull;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -49,6 +47,10 @@ class TaskServiceTest {
 
     @Mock
     private NotificationService notificationService;
+
+    // Added mock for email notifications
+    @Mock
+    private EmailService emailService;
 
     @Mock
     private AuthenticatedUserService authenticatedUserService;
@@ -95,14 +97,11 @@ class TaskServiceTest {
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> taskService.getTasksByStatus(
-                        null, -1, 10
-                )
+                () -> taskService.getTasksByStatus(null, -1, 10)
         );
 
         verifyNoInteractions(taskRepository);
     }
-
 
     @Test
     void adminCanRetrieveAllTasks() {
@@ -153,10 +152,10 @@ class TaskServiceTest {
 
         verifyNoInteractions(
                 taskRepository,
-                notificationService
+                notificationService,
+                emailService
         );
     }
-
 
     @Test
     void createTaskShouldFailWhenAssignedUserIsNotProjectMember() {
@@ -190,7 +189,7 @@ class TaskServiceTest {
 
         verify(taskRepository, never()).save(any(Task.class));
 
-        verifyNoInteractions(notificationService);
+        verifyNoInteractions(notificationService, emailService);
     }
 
     @Test
@@ -218,7 +217,7 @@ class TaskServiceTest {
 
         verify(taskRepository, never()).save(any(Task.class));
 
-        verifyNoInteractions(notificationService);
+        verifyNoInteractions(notificationService, emailService);
     }
 
     @Test
@@ -249,14 +248,12 @@ class TaskServiceTest {
 
         verify(taskRepository, never()).save(any(Task.class));
 
-        verifyNoInteractions(notificationService);
+        verifyNoInteractions(notificationService, emailService);
     }
-
 
     @Test
     void adminCanSuccessfullyCreateTask() {
 
-        // Arrange
         TaskRequestDTO request = new TaskRequestDTO();
         request.setTitle("Implement login API");
         request.setDescription("Create JWT login functionality");
@@ -273,6 +270,7 @@ class TaskServiceTest {
         User user = new User();
         user.setId(20L);
         user.setName("Test User");
+        user.setEmail("test@example.com");
 
         Task savedTask = mock(Task.class);
 
@@ -297,17 +295,14 @@ class TaskServiceTest {
                 .thenReturn("Create JWT login functionality");
         when(savedTask.getStatus()).thenReturn(TaskStatus.TODO);
         when(savedTask.getPriority()).thenReturn(TaskPriority.HIGH);
-        when(savedTask.getDueDate())
-                .thenReturn(request.getDueDate());
+        when(savedTask.getDueDate()).thenReturn(request.getDueDate());
         when(savedTask.getProject()).thenReturn(project);
         when(savedTask.getAssignedTo()).thenReturn(user);
         when(savedTask.getCreatedAt()).thenReturn(LocalDateTime.now());
         when(savedTask.getUpdatedAt()).thenReturn(LocalDateTime.now());
 
-        // Act
         TaskResponseDTO response = taskService.createTask(request);
 
-        // Assert
         assertNotNull(response);
         assertEquals("Implement login API", response.getTitle());
 
@@ -318,12 +313,17 @@ class TaskServiceTest {
                 "You have been assigned a new task: Implement login API",
                 NotificationType.TASK_ASSIGNED
         );
+
+        verify(emailService).sendEmail(
+                eq("test@example.com"),
+                eq("New Task Assigned - TaskFlow"),
+                anyString()
+        );
     }
 
     @Test
     void memberCanSuccessfullyUpdateOwnTaskStatus() {
 
-        // Arrange
         Task task = mock(Task.class);
 
         User assignedUser = new User();
@@ -361,24 +361,20 @@ class TaskServiceTest {
         when(taskRepository.save(any(Task.class)))
                 .thenReturn(task);
 
-        // Act
         TaskResponseDTO response = taskService.updateTask(1L, request);
 
-        // Assert
         assertNotNull(response);
         assertEquals(TaskStatus.COMPLETED, response.getStatus());
 
         verify(task).setStatus(TaskStatus.COMPLETED);
         verify(taskRepository).save(task);
 
-        verifyNoInteractions(notificationService);
+        verifyNoInteractions(notificationService, emailService);
     }
-
 
     @Test
     void adminCanSuccessfullyDeleteTask() {
 
-        // Arrange
         Task task = mock(Task.class);
         Project project = mock(Project.class);
 
@@ -390,10 +386,8 @@ class TaskServiceTest {
         when(authenticatedUserService.getCurrentUserRole())
                 .thenReturn("ADMIN");
 
-        // Act
         taskService.deleteTask(1L);
 
-        // Assert
         verify(taskRepository).findById(1L);
         verify(taskRepository).delete(task);
     }
@@ -401,7 +395,6 @@ class TaskServiceTest {
     @Test
     void memberCannotDeleteTask() {
 
-        // Arrange
         Task task = mock(Task.class);
 
         when(taskRepository.findById(1L))
@@ -410,7 +403,6 @@ class TaskServiceTest {
         when(authenticatedUserService.getCurrentUserRole())
                 .thenReturn("MEMBER");
 
-        // Act and Assert
         assertThrows(
                 AccessDeniedException.class,
                 () -> taskService.deleteTask(1L)
@@ -419,11 +411,9 @@ class TaskServiceTest {
         verify(taskRepository, never()).delete(any(Task.class));
     }
 
-
     @Test
     void projectManagerCanUpdateTaskDetails() {
 
-        // Arrange
         User manager = new User();
         manager.setId(5L);
 
@@ -464,28 +454,26 @@ class TaskServiceTest {
         when(taskRepository.save(any(Task.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        // Act
         TaskResponseDTO response = taskService.updateTask(1L, request);
 
-        // Assert
         assertNotNull(response);
         assertEquals("Updated title", response.getTitle());
         assertEquals(TaskPriority.HIGH, response.getPriority());
 
         verify(taskRepository).save(task);
-        verifyNoInteractions(notificationService);
+        verifyNoInteractions(notificationService, emailService);
     }
 
     @Test
     void projectManagerStatusChangeShouldCreateNotification() {
 
-        // Arrange
         User manager = new User();
         manager.setId(5L);
 
         User assignedUser = new User();
         assignedUser.setId(10L);
         assignedUser.setName("Test Member");
+        assignedUser.setEmail("member@example.com");
 
         Project project = new Project();
         project.setId(1L);
@@ -520,10 +508,8 @@ class TaskServiceTest {
         when(taskRepository.save(any(Task.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        // Act
         TaskResponseDTO response = taskService.updateTask(1L, request);
 
-        // Assert
         assertEquals(TaskStatus.IN_PROGRESS, response.getStatus());
 
         verify(notificationService).createNotification(
@@ -531,13 +517,17 @@ class TaskServiceTest {
                 "Your task Implement login status has changed to IN_PROGRESS",
                 NotificationType.TASK_STATUS_CHANGED
         );
-    }
 
+        verify(emailService).sendEmail(
+                eq("member@example.com"),
+                eq("Task Status Updated - TaskFlow"),
+                anyString()
+        );
+    }
 
     @Test
     void projectManagerCannotUpdateAnotherManagersTask() {
 
-        // Arrange
         User anotherManager = new User();
         anotherManager.setId(20L);
 
@@ -559,7 +549,6 @@ class TaskServiceTest {
 
         TaskUpdateRequestDTO request = new TaskUpdateRequestDTO();
 
-        // Act and Assert
         assertThrows(
                 AccessDeniedException.class,
                 () -> taskService.updateTask(1L, request)
@@ -571,11 +560,9 @@ class TaskServiceTest {
     @Test
     void deleteTaskShouldThrowExceptionWhenTaskDoesNotExist() {
 
-        // Arrange
         when(taskRepository.findById(99L))
                 .thenReturn(Optional.empty());
 
-        // Act and Assert
         assertThrows(
                 ResourceNotFoundException.class,
                 () -> taskService.deleteTask(99L)
@@ -583,7 +570,6 @@ class TaskServiceTest {
 
         verify(taskRepository, never()).delete(any(Task.class));
     }
-
 
     @Test
     void getTaskByIdShouldThrowExceptionWhenTaskDoesNotExist() {
@@ -607,9 +593,7 @@ class TaskServiceTest {
 
         assertThrows(
                 AccessDeniedException.class,
-                () -> taskService.getTasksByStatus(
-                        TaskStatus.TODO, 0, 10
-                )
+                () -> taskService.getTasksByStatus(TaskStatus.TODO, 0, 10)
         );
 
         verifyNoInteractions(taskRepository);
@@ -626,9 +610,7 @@ class TaskServiceTest {
                 .thenReturn(Page.empty());
 
         Page<TaskResponseDTO> result =
-                taskService.getTasksByStatus(
-                        TaskStatus.TODO, 0, 10
-                );
+                taskService.getTasksByStatus(TaskStatus.TODO, 0, 10);
 
         assertNotNull(result);
         assertTrue(result.isEmpty());
@@ -646,14 +628,11 @@ class TaskServiceTest {
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> taskService.getTasksByStatus(
-                        TaskStatus.TODO, 0, 0
-                )
+                () -> taskService.getTasksByStatus(TaskStatus.TODO, 0, 0)
         );
 
         verifyNoInteractions(taskRepository);
     }
-
 
     @Test
     void projectManagerCanRetrieveTasksByStatus() {
@@ -671,9 +650,7 @@ class TaskServiceTest {
                 .thenReturn(Page.empty());
 
         Page<TaskResponseDTO> result =
-                taskService.getTasksByStatus(
-                        TaskStatus.TODO, 0, 10
-                );
+                taskService.getTasksByStatus(TaskStatus.TODO, 0, 10);
 
         assertNotNull(result);
         assertTrue(result.isEmpty());
@@ -702,9 +679,7 @@ class TaskServiceTest {
                 .thenReturn(Page.empty());
 
         Page<TaskResponseDTO> result =
-                taskService.searchTasksByTitle(
-                        " login ", 0, 10
-                );
+                taskService.searchTasksByTitle(" login ", 0, 10);
 
         assertNotNull(result);
         assertTrue(result.isEmpty());
@@ -729,9 +704,7 @@ class TaskServiceTest {
                 .thenReturn(Page.empty());
 
         Page<TaskResponseDTO> result =
-                taskService.getTasksByPriority(
-                        TaskPriority.HIGH, 0, 10
-                );
+                taskService.getTasksByPriority(TaskPriority.HIGH, 0, 10);
 
         assertNotNull(result);
         assertTrue(result.isEmpty());
@@ -777,7 +750,6 @@ class TaskServiceTest {
                 );
     }
 
-
     @Test
     void adminCanSearchTasksByTitle() {
 
@@ -795,7 +767,8 @@ class TaskServiceTest {
         assertTrue(result.isEmpty());
 
         verify(taskRepository).findByTitleContainingIgnoreCase(
-                eq("login"), any(Pageable.class));
+                eq("login"), any(Pageable.class)
+        );
     }
 
     @Test
@@ -828,9 +801,7 @@ class TaskServiceTest {
                 .thenReturn(Page.empty());
 
         Page<TaskResponseDTO> result =
-                taskService.getTasksByPriority(
-                        TaskPriority.HIGH, 0, 10
-                );
+                taskService.getTasksByPriority(TaskPriority.HIGH, 0, 10);
 
         assertNotNull(result);
         assertTrue(result.isEmpty());

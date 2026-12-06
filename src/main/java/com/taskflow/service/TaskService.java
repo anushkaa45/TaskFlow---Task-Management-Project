@@ -33,6 +33,7 @@ public class TaskService {
     private final UserRepository userRepository;
     private final NotificationService notificationService;
     private final AuthenticatedUserService authenticatedUserService;
+    private final EmailService emailService;
 
     public TaskService(
             TaskRepository taskRepository,
@@ -40,7 +41,8 @@ public class TaskService {
             ProjectMemberRepository projectMemberRepository,
             UserRepository userRepository,
             NotificationService notificationService,
-            AuthenticatedUserService authenticatedUserService) {
+            AuthenticatedUserService authenticatedUserService,
+            EmailService emailService) {
 
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;
@@ -48,6 +50,7 @@ public class TaskService {
         this.userRepository = userRepository;
         this.notificationService = notificationService;
         this.authenticatedUserService = authenticatedUserService;
+        this.emailService = emailService;
     }
 
     // Convert Task entity into TaskResponseDTO
@@ -156,10 +159,33 @@ public class TaskService {
 
         Task savedTask = taskRepository.save(task);
 
+        // Create in-app notification
         notificationService.createNotification(
                 savedTask.getAssignedTo().getId(),
                 "You have been assigned a new task: " + savedTask.getTitle(),
                 NotificationType.TASK_ASSIGNED
+        );
+
+        // Send professional task assignment email
+        emailService.sendEmail(
+                savedTask.getAssignedTo().getEmail(),
+                "New Task Assigned - TaskFlow",
+                "Hello " + savedTask.getAssignedTo().getName() + ",\n\n"
+                        + "A new task has been assigned to you!\n\n"
+                        + "----------------------------------------\n"
+                        + "             TASK DETAILS\n"
+                        + "----------------------------------------\n\n"
+                        + "Task:       " + savedTask.getTitle() + "\n"
+                        + "Project:    " + savedTask.getProject().getName() + "\n"
+                        + "Priority:   " + savedTask.getPriority() + "\n"
+                        + "Due Date:   " + savedTask.getDueDate() + "\n"
+                        + "Status:     " + savedTask.getStatus() + "\n\n"
+                        + "----------------------------------------\n\n"
+                        + "Please log in to TaskFlow to view the complete\n"
+                        + "task details and start working on it.\n\n"
+                        + "Stay organized and keep your progress updated!\n\n"
+                        + "Best regards,\n"
+                        + "TaskFlow Team"
         );
 
         return mapToResponse(savedTask);
@@ -276,14 +302,37 @@ public class TaskService {
             task.setPriority(request.getPriority());
             task.setDueDate(request.getDueDate());
 
+            // Send notifications only when status actually changes
             if (previousStatus != task.getStatus()) {
 
+                // Create in-app notification
                 notificationService.createNotification(
                         task.getAssignedTo().getId(),
                         "Your task " + task.getTitle()
                                 + " status has changed to "
                                 + task.getStatus(),
                         NotificationType.TASK_STATUS_CHANGED
+                );
+
+                // Send task status update email
+                emailService.sendEmail(
+                        task.getAssignedTo().getEmail(),
+                        "Task Status Updated - TaskFlow",
+                        "Hello " + task.getAssignedTo().getName() + ",\n\n"
+                                + "The status of your task has been updated.\n\n"
+                                + "----------------------------------------\n"
+                                + "             TASK DETAILS\n"
+                                + "----------------------------------------\n\n"
+                                + "Task:       " + task.getTitle() + "\n"
+                                + "Project:    " + task.getProject().getName() + "\n"
+                                + "New Status: " + task.getStatus() + "\n"
+                                + "Priority:   " + task.getPriority() + "\n"
+                                + "Due Date:   " + task.getDueDate() + "\n\n"
+                                + "----------------------------------------\n\n"
+                                + "Please log in to TaskFlow to view the updated\n"
+                                + "task details.\n\n"
+                                + "Best regards,\n"
+                                + "TaskFlow Team"
                 );
             }
         }
