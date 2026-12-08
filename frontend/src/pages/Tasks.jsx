@@ -17,7 +17,7 @@ import {
 
 import taskService from "../services/taskService";
 import projectService from "../services/projectService";
-import userService from "../services/userService";
+import projectMemberService from "../services/projectMemberService";
 import { useAuth } from "../context/AuthContext";
 
 const initialForm = {
@@ -55,7 +55,8 @@ export default function Tasks() {
 
   const [tasks, setTasks] = useState([]);
   const [projects, setProjects] = useState([]);
-  const [users, setUsers] = useState([]);
+  const [projectMembers, setProjectMembers] = useState([]);
+  const [membersLoading, setMembersLoading] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [formLoading, setFormLoading] = useState(false);
@@ -69,6 +70,48 @@ export default function Tasks() {
   const [selectedTask, setSelectedTask] = useState(null);
 
   const [formData, setFormData] = useState(initialForm);
+
+  // Load only members belonging to the selected project.
+  useEffect(() => {
+    if (!showModal || !formData.projectId) {
+      setProjectMembers([]);
+      setMembersLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadProjectMembers = async () => {
+      setMembersLoading(true);
+      setError("");
+
+      try {
+        const data = await projectMemberService.getProjectMembers(
+          formData.projectId
+        );
+
+        if (!cancelled) {
+          setProjectMembers(Array.isArray(data) ? data : []);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setProjectMembers([]);
+          setError(
+            err.response?.data?.message ||
+              "Unable to load members for this project."
+          );
+        }
+      } finally {
+        if (!cancelled) setMembersLoading(false);
+      }
+    };
+
+    loadProjectMembers();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [showModal, formData.projectId]);
 
   // Fetch tasks
   const fetchTasks = async () => {
@@ -120,23 +163,20 @@ export default function Tasks() {
     setModalMode("create");
     setShowModal(true);
 
-    try {
-      const [projectData, userData] = await Promise.all([
-        projectService.getAllProjects(),
-        userService.getAllUsers(),
-      ]);
+    setProjectMembers([]);
 
+    try {
+      const projectData = await projectService.getAllProjects();
       setProjects(Array.isArray(projectData) ? projectData : []);
-      setUsers(Array.isArray(userData) ? userData : []);
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          "Unable to load projects or users."
+          "Unable to load projects."
       );
     }
   };
 
-  // Open Edit Task modal and load users for reassignment
+  // Open Edit Task modal and load the selected project's members
   const openEditModal = async (task) => {
     setError("");
     setSuccess("");
@@ -154,18 +194,8 @@ export default function Tasks() {
       assignedToUserId: String(task.assignedToUserId || ""),
     });
 
+    setProjectMembers([]);
     setShowModal(true);
-
-    if (canManageTasks) {
-      try {
-        const userData = await userService.getAllUsers();
-        setUsers(Array.isArray(userData) ? userData : []);
-      } catch (err) {
-        setError(
-          err.response?.data?.message || "Unable to load users."
-        );
-      }
-    }
   };
 
   // Close modal
@@ -175,6 +205,7 @@ export default function Tasks() {
     setShowModal(false);
     setSelectedTask(null);
     setFormData(initialForm);
+    setProjectMembers([]);
     setError("");
   };
 
@@ -185,6 +216,7 @@ export default function Tasks() {
     setFormData((previous) => ({
       ...previous,
       [name]: value,
+      ...(name === "projectId" ? { assignedToUserId: "" } : {}),
     }));
   };
 
@@ -214,6 +246,18 @@ export default function Tasks() {
       !formData.assignedToUserId
     ) {
       setError("Please select an assigned user.");
+      return;
+    }
+
+    const selectedMemberBelongsToProject = projectMembers.some(
+      (member) => String(member.id) === String(formData.assignedToUserId)
+    );
+
+    if (
+      (modalMode === "create" || (modalMode === "edit" && canManageTasks)) &&
+      !selectedMemberBelongsToProject
+    ) {
+      setError("Please assign this task to a member of the selected project.");
       return;
     }
 
@@ -703,15 +747,21 @@ export default function Tasks() {
                       value={formData.assignedToUserId}
                       onChange={handleChange}
                       required
+                      disabled={membersLoading || !formData.projectId || projectMembers.length === 0}
                       className={inputClass}
                     >
-                      <option value="">Select user</option>
+                      <option value="">
+                        {membersLoading
+                          ? "Loading project members..."
+                          : !formData.projectId
+                            ? "Select a project first"
+                            : projectMembers.length === 0
+                              ? "No members in this project"
+                              : "Select project member"}
+                      </option>
 
-                      {users.map((person) => (
-                        <option
-                          key={person.id}
-                          value={person.id}
-                        >
+                      {projectMembers.map((person) => (
+                        <option key={person.id} value={person.id}>
                           {person.name} ({person.role})
                         </option>
                       ))}
@@ -733,11 +783,18 @@ export default function Tasks() {
                     value={formData.assignedToUserId}
                     onChange={handleChange}
                     required
+                    disabled={membersLoading || projectMembers.length === 0}
                     className={inputClass}
                   >
-                    <option value="">Select user</option>
+                    <option value="">
+                      {membersLoading
+                        ? "Loading project members..."
+                        : projectMembers.length === 0
+                          ? "No members in this project"
+                          : "Select project member"}
+                    </option>
 
-                    {users.map((person) => (
+                    {projectMembers.map((person) => (
                       <option key={person.id} value={person.id}>
                         {person.name} ({person.role})
                       </option>
@@ -745,7 +802,7 @@ export default function Tasks() {
                   </select>
 
                   <p className="mt-2 text-xs text-slate-400">
-                    Only users who are members of this project can be assigned.
+                    Only members of this task's project are available for assignment.
                   </p>
                 </div>
               )}
@@ -828,8 +885,8 @@ export default function Tasks() {
                   type="submit"
                   disabled={
                     formLoading ||
-                    (modalMode === "create" &&
-                      (projects.length === 0 || users.length === 0))
+                    membersLoading ||
+                    (modalMode === "create" && projects.length === 0)
                   }
                   className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-indigo-200 transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
