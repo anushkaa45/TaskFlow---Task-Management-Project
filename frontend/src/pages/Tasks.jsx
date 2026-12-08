@@ -17,6 +17,7 @@ import {
   Send,
   History,
   Clock3,
+  Search,
 } from "lucide-react";
 
 import taskService from "../services/taskService";
@@ -48,6 +49,26 @@ const getLocalDate = () => {
   return `${year}-${month}-${day}`;
 };
 
+const formatStatusLabel = (status) => {
+  const labels = {
+    TODO: "To Do",
+    IN_PROGRESS: "In Progress",
+    COMPLETED: "Completed",
+  };
+
+  return labels[status] || status?.replaceAll("_", " ") || "Unknown";
+};
+
+const formatActivityDescription = (description) => {
+  if (!description) return "";
+
+  return description.replace(
+    /from (TODO|IN_PROGRESS|COMPLETED) to (TODO|IN_PROGRESS|COMPLETED)/g,
+    (_, previousStatus, newStatus) =>
+      `from ${formatStatusLabel(previousStatus)} to ${formatStatusLabel(newStatus)}`
+  );
+};
+
 export default function Tasks() {
   const { user } = useAuth();
 
@@ -60,6 +81,13 @@ export default function Tasks() {
   const isMember = role === "MEMBER";
 
   const [tasks, setTasks] = useState([]);
+
+  // Task search and filters
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [priorityFilter, setPriorityFilter] = useState("ALL");
+  const [projectFilter, setProjectFilter] = useState("ALL");
+  const [sortBy, setSortBy] = useState("NEWEST");
   const [projects, setProjects] = useState([]);
   const [projectMembers, setProjectMembers] = useState([]);
   const [membersLoading, setMembersLoading] = useState(false);
@@ -642,6 +670,71 @@ export default function Tasks() {
     }
   };
 
+  // Apply search, filters, and sorting without changing the original tasks.
+  const projectOptions = [
+    ...new Map(
+      tasks.map((task) => [
+        String(task.projectId ?? task.projectName ?? ""),
+        {
+          id: String(task.projectId ?? task.projectName ?? ""),
+          name: task.projectName || "Unnamed project",
+        },
+      ])
+    ).values(),
+  ].filter((project) => project.id);
+
+  const filteredTasks = tasks
+    .filter((task) => {
+      const search = searchTerm.trim().toLowerCase();
+
+      const matchesSearch =
+        !search ||
+        [
+          task.title,
+          task.description,
+          task.projectName,
+          task.assignedToUserName,
+        ]
+          .filter(Boolean)
+          .some((value) => String(value).toLowerCase().includes(search));
+
+      const matchesStatus =
+        statusFilter === "ALL" || task.status === statusFilter;
+
+      const matchesPriority =
+        priorityFilter === "ALL" || task.priority === priorityFilter;
+
+      const taskProjectId = String(task.projectId ?? task.projectName ?? "");
+      const matchesProject =
+        projectFilter === "ALL" || taskProjectId === projectFilter;
+
+      return (
+        matchesSearch &&
+        matchesStatus &&
+        matchesPriority &&
+        matchesProject
+      );
+    })
+    .sort((a, b) => {
+      if (sortBy === "DUE_DATE") {
+        const dateA = a.dueDate ? new Date(`${a.dueDate}T00:00:00`).getTime() : Infinity;
+        const dateB = b.dueDate ? new Date(`${b.dueDate}T00:00:00`).getTime() : Infinity;
+        return dateA - dateB;
+      }
+
+      const createdA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const createdB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return createdB - createdA;
+    });
+
+  const clearTaskFilters = () => {
+    setSearchTerm("");
+    setStatusFilter("ALL");
+    setPriorityFilter("ALL");
+    setProjectFilter("ALL");
+    setSortBy("NEWEST");
+  };
+
   return (
     <div className="space-y-6">
 
@@ -696,8 +789,92 @@ export default function Tasks() {
             </h2>
 
             <p className="text-sm text-slate-500">
-              {tasks.length} tasks found
+              {filteredTasks.length} of {tasks.length} tasks shown
             </p>
+          </div>
+        </div>
+
+        {/* Search and advanced task filters */}
+        <div className="mb-5 space-y-3">
+          <div className="relative">
+            <Search
+              size={18}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search by task title, description, project, or assignee..."
+              className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className={inputClass}
+              aria-label="Filter tasks by status"
+            >
+              <option value="ALL">All statuses</option>
+              <option value="TODO">To Do</option>
+              <option value="IN_PROGRESS">In Progress</option>
+              <option value="COMPLETED">Completed</option>
+            </select>
+
+            <select
+              value={priorityFilter}
+              onChange={(e) => setPriorityFilter(e.target.value)}
+              className={inputClass}
+              aria-label="Filter tasks by priority"
+            >
+              <option value="ALL">All priorities</option>
+              <option value="LOW">Low</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="HIGH">High</option>
+            </select>
+
+            <select
+              value={projectFilter}
+              onChange={(e) => setProjectFilter(e.target.value)}
+              className={inputClass}
+              aria-label="Filter tasks by project"
+            >
+              <option value="ALL">All projects</option>
+              {projectOptions.map((project) => (
+                <option key={project.id} value={project.id}>
+                  {project.name}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className={inputClass}
+              aria-label="Sort tasks"
+            >
+              <option value="NEWEST">Newest first</option>
+              <option value="DUE_DATE">Due date (earliest first)</option>
+            </select>
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={clearTaskFilters}
+              disabled={
+                !searchTerm &&
+                statusFilter === "ALL" &&
+                priorityFilter === "ALL" &&
+                projectFilter === "ALL" &&
+                sortBy === "NEWEST"
+              }
+              className="rounded-lg px-3 py-2 text-sm font-semibold text-indigo-600 transition hover:bg-indigo-50 disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent"
+            >
+              Clear filters
+            </button>
           </div>
         </div>
 
@@ -730,10 +907,27 @@ export default function Tasks() {
               </button>
             )}
           </div>
+        ) : filteredTasks.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-300 py-12 text-center">
+            <Search size={34} className="mx-auto text-slate-300" />
+            <h3 className="mt-3 font-bold text-slate-700">
+              No matching tasks
+            </h3>
+            <p className="mt-1 text-sm text-slate-500">
+              Try changing your search or filters.
+            </p>
+            <button
+              type="button"
+              onClick={clearTaskFilters}
+              className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
+            >
+              Clear filters
+            </button>
+          </div>
         ) : (
           <div className="space-y-3">
 
-            {tasks.map((task) => (
+            {filteredTasks.map((task) => (
               <div
                 key={task.id}
                 className="rounded-xl border border-slate-100 p-5 transition hover:border-indigo-200 hover:shadow-sm"
@@ -756,12 +950,12 @@ export default function Tasks() {
                         </h3>
 
                         <span
-                          className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                          className={`rounded-full px-3 py-1.5 text-xs font-bold ${
                             statusStyles[task.status] ||
                             "bg-slate-100 text-slate-600"
                           }`}
                         >
-                          {task.status?.replaceAll("_", " ")}
+                          {formatStatusLabel(task.status)}
                         </span>
 
                         <span
@@ -1127,7 +1321,7 @@ export default function Tasks() {
                                 </div>
 
                                 <p className="mt-2 text-sm leading-6 text-slate-700">
-                                  {activity.description}
+                                  {formatActivityDescription(activity.description)}
                                 </p>
 
                                 <p className="mt-2 text-xs font-semibold text-slate-500">

@@ -64,6 +64,13 @@ public class CommentService {
         );
     }
 
+    // Get the currently authenticated user for activity descriptions.
+    private User getAuthenticatedUser() {
+        return userRepository.findById(authenticatedUserService.getCurrentUserId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Authenticated user not found"));
+    }
+
     // Check whether logged-in user can access the task's project
     private void checkProjectAccess(Task task) {
 
@@ -245,6 +252,17 @@ public class CommentService {
 
         Comment updatedComment = commentRepository.save(comment);
 
+        User currentUser = getAuthenticatedUser();
+
+        // Record comment update in the task activity timeline.
+        activityLogService.logActivity(
+                "TASK_COMMENT_UPDATED",
+                currentUser.getName() + " updated a comment on task: "
+                        + comment.getTask().getTitle(),
+                comment.getTask().getProject(),
+                comment.getTask()
+        );
+
         return mapToResponse(updatedComment);
     }
 
@@ -259,31 +277,42 @@ public class CommentService {
         String role = authenticatedUserService.getCurrentUserRole();
         Long currentUserId = authenticatedUserService.getCurrentUserId();
 
-        // Admin can delete any comment
+        boolean canDelete = false;
+
+        // Admin can delete any comment.
         if ("ADMIN".equals(role)) {
-            commentRepository.delete(comment);
-            return;
+            canDelete = true;
         }
 
-        // Project Manager can delete comments in their own projects
-        if ("PROJECT_MANAGER".equals(role)
+        // Project Manager can delete comments in their own projects.
+        else if ("PROJECT_MANAGER".equals(role)
                 && comment.getTask().getProject()
                 .getCreatedBy().getId().equals(currentUserId)) {
-
-            commentRepository.delete(comment);
-            return;
+            canDelete = true;
         }
 
-        // A user can delete their own comment
-        if (comment.getUser().getId().equals(currentUserId)) {
-
+        // A user can delete their own comment if they can access the project.
+        else if (comment.getUser().getId().equals(currentUserId)) {
             checkProjectAccess(comment.getTask());
-
-            commentRepository.delete(comment);
-            return;
+            canDelete = true;
         }
 
-        throw new AccessDeniedException(
-                "You are not allowed to delete this comment");
+        if (!canDelete) {
+            throw new AccessDeniedException(
+                    "You are not allowed to delete this comment");
+        }
+
+        User currentUser = getAuthenticatedUser();
+
+        // Record the activity before deleting the comment.
+        activityLogService.logActivity(
+                "TASK_COMMENT_DELETED",
+                currentUser.getName() + " deleted a comment on task: "
+                        + comment.getTask().getTitle(),
+                comment.getTask().getProject(),
+                comment.getTask()
+        );
+
+        commentRepository.delete(comment);
     }
 }

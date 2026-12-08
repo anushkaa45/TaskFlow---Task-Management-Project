@@ -22,6 +22,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -356,16 +357,32 @@ public class TaskService {
         // Save the task after applying status, detail and assignee changes.
         Task updatedTask = taskRepository.save(task);
 
-        boolean detailsChanged =
-                !Objects.equals(previousTitle, updatedTask.getTitle())
-                        || !Objects.equals(previousDescription, updatedTask.getDescription())
-                        || previousPriority != updatedTask.getPriority()
-                        || !Objects.equals(previousDueDate, updatedTask.getDueDate());
+        // Record exactly which task details changed.
+        List<String> changes = new ArrayList<>();
 
-        if (detailsChanged) {
+        if (!Objects.equals(previousTitle, updatedTask.getTitle())) {
+            changes.add("Title changed from '" + previousTitle
+                    + "' to '" + updatedTask.getTitle() + "'");
+        }
+
+        if (!Objects.equals(previousDescription, updatedTask.getDescription())) {
+            changes.add("Description updated");
+        }
+
+        if (previousPriority != updatedTask.getPriority()) {
+            changes.add("Priority changed from " + previousPriority
+                    + " to " + updatedTask.getPriority());
+        }
+
+        if (!Objects.equals(previousDueDate, updatedTask.getDueDate())) {
+            changes.add("Due date changed from " + previousDueDate
+                    + " to " + updatedTask.getDueDate());
+        }
+
+        if (!changes.isEmpty()) {
             activityLogService.logActivity(
                     "TASK_UPDATED",
-                    "Updated task: " + updatedTask.getTitle(),
+                    String.join("; ", changes),
                     updatedTask.getProject(),
                     updatedTask
             );

@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 
 import {
   NavLink,
@@ -20,11 +20,13 @@ import {
   Search,
   ChevronDown,
   Sparkles,
-  Activity,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
 import { getUnreadCount } from "../services/notificationService";
+import projectService from "../services/projectService";
+import taskService from "../services/taskService";
+import projectMemberService from "../services/projectMemberService";
 
 const navigation = [
   { name: "Dashboard", path: "/", icon: LayoutDashboard },
@@ -32,7 +34,6 @@ const navigation = [
   { name: "My Tasks", path: "/tasks", icon: CheckSquare },
   { name: "Team", path: "/team", icon: Users },
   { name: "Calendar", path: "/calendar", icon: CalendarDays },
-  { name: "Activity Logs", path: "/activity-logs", icon: Activity },
 ];
 
 export default function DashboardLayout({ children }) {
@@ -44,6 +45,17 @@ export default function DashboardLayout({ children }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+
+  // Global search
+  const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
+  const [globalSearchQuery, setGlobalSearchQuery] = useState("");
+  const [globalSearchCategory, setGlobalSearchCategory] = useState("all");
+  const [globalSearchLoading, setGlobalSearchLoading] = useState(false);
+  const [globalSearchError, setGlobalSearchError] = useState("");
+  const [globalProjects, setGlobalProjects] = useState([]);
+  const [globalTasks, setGlobalTasks] = useState([]);
+  const [globalMembers, setGlobalMembers] = useState([]);
+  const globalSearchInputRef = useRef(null);
 
   // Fetch unread notification count
   const fetchUnreadCount = async () => {
@@ -63,6 +75,151 @@ export default function DashboardLayout({ children }) {
 
     return () => clearInterval(intervalId);
   }, [location.pathname]);
+
+  // Load only data the signed-in user can access through existing APIs.
+  const loadGlobalSearchData = async () => {
+    setGlobalSearchLoading(true);
+    setGlobalSearchError("");
+
+    try {
+      const projectsData = await projectService.getAllProjects();
+      const accessibleProjects = Array.isArray(projectsData)
+        ? projectsData
+        : [];
+
+      setGlobalProjects(accessibleProjects);
+
+      const relatedData = await Promise.all(
+        accessibleProjects.map(async (project) => {
+          const [projectTasks, projectMembers] = await Promise.allSettled([
+            taskService.getTasksByProject(project.id),
+            projectMemberService.getProjectMembers(project.id),
+          ]);
+
+          return {
+            tasks:
+              projectTasks.status === "fulfilled" &&
+              Array.isArray(projectTasks.value)
+                ? projectTasks.value
+                : [],
+            members:
+              projectMembers.status === "fulfilled" &&
+              Array.isArray(projectMembers.value)
+                ? projectMembers.value
+                : [],
+          };
+        })
+      );
+
+      const taskMap = new Map();
+      const memberMap = new Map();
+
+      relatedData.forEach((item) => {
+        item.tasks.forEach((task) => taskMap.set(String(task.id), task));
+        item.members.forEach((member) => memberMap.set(String(member.id), member));
+      });
+
+      setGlobalTasks(Array.from(taskMap.values()));
+      setGlobalMembers(Array.from(memberMap.values()));
+    } catch (error) {
+      setGlobalSearchError(
+        error.response?.data?.message ||
+          "Unable to load searchable workspace data."
+      );
+    } finally {
+      setGlobalSearchLoading(false);
+    }
+  };
+
+  const openGlobalSearch = () => {
+    setGlobalSearchQuery("");
+    setGlobalSearchCategory("all");
+    setGlobalSearchError("");
+    setGlobalSearchOpen(true);
+    loadGlobalSearchData();
+  };
+
+  const closeGlobalSearch = () => {
+    setGlobalSearchOpen(false);
+    setGlobalSearchQuery("");
+    setGlobalSearchCategory("all");
+  };
+
+  // Ctrl/Cmd + K opens global search from anywhere in the workspace.
+  useEffect(() => {
+    const handleGlobalSearchShortcut = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        openGlobalSearch();
+      }
+
+      if (event.key === "Escape") {
+        setGlobalSearchOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleGlobalSearchShortcut);
+    return () => window.removeEventListener("keydown", handleGlobalSearchShortcut);
+  }, []);
+
+  useEffect(() => {
+    if (globalSearchOpen) {
+      globalSearchInputRef.current?.focus();
+    }
+  }, [globalSearchOpen]);
+
+  const normalizedGlobalQuery = globalSearchQuery.trim().toLowerCase();
+
+  const globalSearchResults = useMemo(() => {
+    if (normalizedGlobalQuery.length < 2) {
+      return { projects: [], tasks: [], members: [] };
+    }
+
+    return {
+      projects: globalProjects
+        .filter((project) =>
+          [project.name, project.description]
+            .filter(Boolean)
+            .some((value) => String(value).toLowerCase().includes(normalizedGlobalQuery))
+        )
+        .slice(0, 5),
+      tasks: globalTasks
+        .filter((task) =>
+          [task.title, task.description, task.projectName, task.assignedToUserName]
+            .filter(Boolean)
+            .some((value) => String(value).toLowerCase().includes(normalizedGlobalQuery))
+        )
+        .slice(0, 5),
+      members: globalMembers
+        .filter((member) =>
+          [member.name, member.email, member.role]
+            .filter(Boolean)
+            .some((value) => String(value).toLowerCase().includes(normalizedGlobalQuery))
+        )
+        .slice(0, 5),
+    };
+  }, [
+    normalizedGlobalQuery,
+    globalProjects,
+    globalTasks,
+    globalMembers,
+  ]);
+
+  const visibleGlobalSearchResults =
+    globalSearchCategory === "projects"
+      ? globalSearchResults.projects.length > 0
+      : globalSearchCategory === "tasks"
+        ? globalSearchResults.tasks.length > 0
+        : globalSearchCategory === "members"
+          ? globalSearchResults.members.length > 0
+          : globalSearchResults.projects.length > 0 ||
+            globalSearchResults.tasks.length > 0 ||
+            globalSearchResults.members.length > 0;
+
+  const openGlobalSearchResult = (path) => {
+    closeGlobalSearch();
+    navigate(path);
+  };
 
   const userName = user?.name || user?.email || "User";
   const userEmail = user?.email || "";
@@ -194,7 +351,9 @@ export default function DashboardLayout({ children }) {
             {/* Search */}
             <button
               type="button"
-              aria-label="Search"
+              onClick={openGlobalSearch}
+              aria-label="Open global search"
+              title="Search workspace (Ctrl + K)"
               className="rounded-xl p-2 text-slate-500 transition hover:bg-indigo-50 hover:text-indigo-600"
             >
               <Search size={20} />
@@ -273,6 +432,218 @@ export default function DashboardLayout({ children }) {
             </div>
           </div>
         </header>
+
+        {/* Global Search Dialog */}
+        {globalSearchOpen && (
+          <div
+            className="fixed inset-0 z-[100] flex items-start justify-center bg-slate-950/50 px-4 pt-[12vh] backdrop-blur-sm"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) closeGlobalSearch();
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Global workspace search"
+              className="w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+              onMouseDown={(event) => event.stopPropagation()}
+            >
+              <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
+                <Search size={21} className="shrink-0 text-indigo-500" />
+                <input
+                  ref={globalSearchInputRef}
+                  type="text"
+                  value={globalSearchQuery}
+                  onChange={(event) => setGlobalSearchQuery(event.target.value)}
+                  placeholder="Search projects, tasks, and team members..."
+                  className="min-w-0 flex-1 border-0 bg-transparent text-base text-slate-800 outline-none placeholder:text-slate-400 focus:ring-0"
+                />
+                <kbd className="hidden rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-500 sm:inline">
+                  ESC
+                </kbd>
+                <button
+                  type="button"
+                  onClick={closeGlobalSearch}
+                  aria-label="Close global search"
+                  className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <span className="text-xl leading-none">×</span>
+                </button>
+              </div>
+
+              <div className="border-b border-slate-100 px-4 py-3">
+                <div className="flex flex-wrap gap-2" role="tablist" aria-label="Search result categories">
+                  {[
+                    { id: "all", label: "All" },
+                    { id: "projects", label: "Projects" },
+                    { id: "tasks", label: "Tasks" },
+                    { id: "members", label: "Members" },
+                  ].map((category) => (
+                    <button
+                      key={category.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={globalSearchCategory === category.id}
+                      onClick={() => setGlobalSearchCategory(category.id)}
+                      className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+                        globalSearchCategory === category.id
+                          ? "bg-indigo-600 text-white shadow-sm"
+                          : "bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700"
+                      }`}
+                    >
+                      {category.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="max-h-[65vh] overflow-y-auto p-4">
+                {globalSearchLoading ? (
+                  <div className="py-10 text-center text-sm text-slate-500">
+                    Loading workspace data...
+                  </div>
+                ) : globalSearchError ? (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+                    {globalSearchError}
+                    <button
+                      type="button"
+                      onClick={loadGlobalSearchData}
+                      className="ml-2 font-semibold underline"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                ) : globalSearchQuery.trim().length < 2 ? (
+                  <div className="py-10 text-center">
+                    <Search size={30} className="mx-auto text-slate-300" />
+                    <p className="mt-3 text-sm font-semibold text-slate-700">
+                      Search your workspace
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Enter at least 2 characters to find projects, tasks, or team members.
+                    </p>
+                  </div>
+                ) : !visibleGlobalSearchResults ? (
+                  <div className="py-10 text-center">
+                    <p className="text-sm font-semibold text-slate-700">
+                      No results found
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Try another name, task title, or project.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-5">
+                    {(globalSearchCategory === "all" || globalSearchCategory === "projects") && globalSearchResults.projects.length > 0 && (
+                      <div>
+                        <h3 className="mb-2 px-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+                          Projects
+                        </h3>
+                        <div className="space-y-1">
+                          {globalSearchResults.projects.map((project) => (
+                            <button
+                              key={project.id}
+                              type="button"
+                              onClick={() => openGlobalSearchResult("/projects")}
+                              className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-indigo-50"
+                            >
+                              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
+                                <FolderKanban size={19} />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-semibold text-slate-800">
+                                  {project.name}
+                                </span>
+                                <span className="block truncate text-xs text-slate-500">
+                                  Project{project.status ? ` · ${String(project.status).replaceAll("_", " ")}` : ""}
+                                </span>
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {(globalSearchCategory === "all" || globalSearchCategory === "tasks") && globalSearchResults.tasks.length > 0 && (
+                      <div>
+                        <h3 className="mb-2 px-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+                          Tasks
+                        </h3>
+                        <div className="space-y-1">
+                          {globalSearchResults.tasks.map((task) => (
+                            <button
+                              key={task.id}
+                              type="button"
+                              onClick={() => openGlobalSearchResult("/tasks")}
+                              className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-indigo-50"
+                            >
+                              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 text-violet-600">
+                                <CheckSquare size={19} />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-semibold text-slate-800">
+                                  {task.title}
+                                </span>
+                                <span className="block truncate text-xs text-slate-500">
+                                  Task{task.projectName ? ` · ${task.projectName}` : ""}
+                                </span>
+                              </span>
+                              {task.status && (
+                                <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">
+                                  {String(task.status).replaceAll("_", " ")}
+                                </span>
+                              )}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {(globalSearchCategory === "all" || globalSearchCategory === "members") && globalSearchResults.members.length > 0 && (
+                      <div>
+                        <h3 className="mb-2 px-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+                          Team Members
+                        </h3>
+                        <div className="space-y-1">
+                          {globalSearchResults.members.map((member) => (
+                            <button
+                              key={member.id}
+                              type="button"
+                              onClick={() => openGlobalSearchResult("/team")}
+                              className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-indigo-50"
+                            >
+                              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-sky-100 text-sm font-bold text-sky-700">
+                                {member.name?.trim()?.charAt(0)?.toUpperCase() || "U"}
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-semibold text-slate-800">
+                                  {member.name || "Unknown user"}
+                                </span>
+                                <span className="block truncate text-xs text-slate-500">
+                                  {member.email || member.role || "Team member"}
+                                </span>
+                              </span>
+                              <Users size={16} className="text-slate-400" />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-5 py-3">
+                <p className="text-[11px] text-slate-400">
+                  Search across data you can access
+                </p>
+                <p className="text-[11px] text-slate-400">
+                  Ctrl + K to open · Esc to close
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Page Content */}
         <section
