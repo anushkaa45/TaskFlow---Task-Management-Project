@@ -37,4 +37,14 @@ public class ActivityLogController {
                 activityLogService.getProjectActivities(projectId)
         );
     }
+
+    // Get activity logs for a particular task
+    @GetMapping("/task/{taskId}")
+    public ResponseEntity<List<ActivityLogResponseDTO>> getTaskActivities(
+            @PathVariable Long taskId) {
+
+        return ResponseEntity.ok(
+                activityLogService.getTaskActivities(taskId)
+        );
+    }
 }

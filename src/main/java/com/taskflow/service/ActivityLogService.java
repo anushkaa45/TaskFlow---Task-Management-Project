@@ -10,6 +10,7 @@ import com.taskflow.exception.ResourceNotFoundException;
 import com.taskflow.repository.ActivityLogRepository;
 import com.taskflow.repository.ProjectRepository;
 import com.taskflow.repository.ProjectMemberRepository;
+import com.taskflow.repository.TaskRepository;
 
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -24,17 +25,20 @@ public class ActivityLogService {
     private final AuthenticatedUserService authenticatedUserService;
     private final ProjectRepository projectRepository;
     private final ProjectMemberRepository projectMemberRepository;
+    private final TaskRepository taskRepository;
 
     public ActivityLogService(
             ActivityLogRepository activityLogRepository,
             AuthenticatedUserService authenticatedUserService,
             ProjectRepository projectRepository,
-            ProjectMemberRepository projectMemberRepository) {
+            ProjectMemberRepository projectMemberRepository,
+            TaskRepository taskRepository) {
 
         this.activityLogRepository = activityLogRepository;
         this.authenticatedUserService = authenticatedUserService;
         this.projectRepository = projectRepository;
         this.projectMemberRepository = projectMemberRepository;
+        this.taskRepository = taskRepository;
     }
 
     // Record an activity
@@ -118,6 +122,26 @@ public class ActivityLogService {
 
         return activityLogRepository
                 .findByProject_IdOrderByCreatedAtDesc(projectId)
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    // Get activities for a particular task
+    @Transactional(readOnly = true)
+    public List<ActivityLogResponseDTO> getTaskActivities(
+            Long taskId) {
+
+        Task task = taskRepository.findById(taskId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Task not found with id: " + taskId));
+
+        // Check whether the current user can view the task's project
+        checkProjectViewAccess(task.getProject());
+
+        return activityLogRepository
+                .findByTask_IdOrderByCreatedAtDesc(taskId)
                 .stream()
                 .map(this::mapToResponse)
                 .toList();

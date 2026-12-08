@@ -15,12 +15,15 @@ import {
   MoreVertical,
   MessageCircle,
   Send,
+  History,
+  Clock3,
 } from "lucide-react";
 
 import taskService from "../services/taskService";
 import projectService from "../services/projectService";
 import projectMemberService from "../services/projectMemberService";
 import commentService from "../services/commentService";
+import activityLogService from "../services/activityLogService";
 import { useAuth } from "../context/AuthContext";
 
 const initialForm = {
@@ -83,6 +86,12 @@ export default function Tasks() {
   const [commentActionLoading, setCommentActionLoading] = useState(false);
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editingCommentText, setEditingCommentText] = useState("");
+
+  // Task activity timeline
+  const [expandedActivityTaskId, setExpandedActivityTaskId] = useState(null);
+  const [taskActivities, setTaskActivities] = useState([]);
+  const [activitiesLoading, setActivitiesLoading] = useState(false);
+  const [activityError, setActivityError] = useState("");
 
   // Detect clicks outside the currently open comments panel.
   const commentsContainerRef = useRef(null);
@@ -414,6 +423,71 @@ export default function Tasks() {
   // Close the three-dot menu after selecting an action
   const closeTaskMenu = (e) => {
     e.currentTarget.closest("details")?.removeAttribute("open");
+  };
+
+  // Format activity date and time.
+  const formatActivityDate = (date) => {
+    if (!date) return "";
+
+    const parsedDate = new Date(date);
+    if (Number.isNaN(parsedDate.getTime())) return "";
+
+    return parsedDate.toLocaleString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  // Load activity records belonging to a task.
+  const loadTaskActivities = async (taskId) => {
+    setActivitiesLoading(true);
+    setActivityError("");
+
+    try {
+      const data = await activityLogService.getTaskActivities(taskId);
+      setTaskActivities(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setTaskActivities([]);
+      setActivityError(
+        err.response?.data?.message || "Unable to load task activity."
+      );
+    } finally {
+      setActivitiesLoading(false);
+    }
+  };
+
+  // Open or close the activity timeline for a task.
+  const toggleTaskActivities = async (taskId) => {
+    if (expandedActivityTaskId === taskId) {
+      setExpandedActivityTaskId(null);
+      setTaskActivities([]);
+      setActivityError("");
+      return;
+    }
+
+    setExpandedActivityTaskId(taskId);
+    setTaskActivities([]);
+    setActivityError("");
+    await loadTaskActivities(taskId);
+  };
+
+  const getActivityStyle = (action) => {
+    if (action?.includes("DELETED")) {
+      return "bg-red-100 text-red-600";
+    }
+    if (action?.includes("COMPLETED")) {
+      return "bg-emerald-100 text-emerald-600";
+    }
+    if (action?.includes("ASSIGNED")) {
+      return "bg-violet-100 text-violet-600";
+    }
+    if (action?.includes("STATUS")) {
+      return "bg-amber-100 text-amber-600";
+    }
+    return "bg-indigo-100 text-indigo-600";
   };
 
   // Format comment date and time.
@@ -798,7 +872,11 @@ export default function Tasks() {
 
                 {/* Task Comments and Discussion */}
                 <div
-                  ref={commentsContainerRef}
+                  ref={
+                    expandedCommentsTaskId === task.id
+                      ? commentsContainerRef
+                      : null
+                  }
                   className="mt-4 border-t border-slate-100 pt-3"
                 >
                   <button
@@ -976,6 +1054,90 @@ export default function Tasks() {
                           </div>
                         )}
                       </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Task Activity Timeline */}
+                <div className="mt-3 border-t border-slate-100 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => toggleTaskActivities(task.id)}
+                    className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-indigo-50 hover:text-indigo-600"
+                  >
+                    <History size={17} />
+                    {expandedActivityTaskId === task.id
+                      ? "Hide Activity"
+                      : "Activity Timeline"}
+                  </button>
+
+                  {expandedActivityTaskId === task.id && (
+                    <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                      <div className="mb-4 flex items-center justify-between gap-3">
+                        <div>
+                          <h4 className="font-bold text-slate-800">
+                            Task Activity
+                          </h4>
+                          <p className="mt-1 text-xs text-slate-500">
+                            Recent changes and actions for this task
+                          </p>
+                        </div>
+                        <span className="rounded-full bg-indigo-100 px-2.5 py-1 text-xs font-semibold text-indigo-700">
+                          {taskActivities.length}{" "}
+                          {taskActivities.length === 1 ? "activity" : "activities"}
+                        </span>
+                      </div>
+
+                      {activityError && (
+                        <div className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+                          {activityError}
+                        </div>
+                      )}
+
+                      {activitiesLoading ? (
+                        <div className="flex items-center justify-center gap-2 py-7 text-sm text-slate-500">
+                          <Loader2 size={17} className="animate-spin" />
+                          Loading activity...
+                        </div>
+                      ) : taskActivities.length === 0 ? (
+                        <div className="rounded-lg border border-dashed border-slate-200 bg-white py-7 text-center">
+                          <History size={25} className="mx-auto text-slate-300" />
+                          <p className="mt-2 text-sm text-slate-500">
+                            No activity recorded yet.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="relative ml-2 space-y-4 border-l-2 border-indigo-100 pl-5">
+                          {taskActivities.map((activity) => (
+                            <div key={activity.id} className="relative">
+                              <span className="absolute -left-[1.72rem] top-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-indigo-100 text-indigo-600 shadow-sm">
+                                <Clock3 size={12} />
+                              </span>
+
+                              <div className="rounded-xl border border-slate-200 bg-white p-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span
+                                    className={`rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wide ${getActivityStyle(activity.action)}`}
+                                  >
+                                    {activity.action?.replaceAll("_", " ") || "ACTIVITY"}
+                                  </span>
+                                  <span className="text-[11px] text-slate-400">
+                                    {formatActivityDate(activity.createdAt)}
+                                  </span>
+                                </div>
+
+                                <p className="mt-2 text-sm leading-6 text-slate-700">
+                                  {activity.description}
+                                </p>
+
+                                <p className="mt-2 text-xs font-semibold text-slate-500">
+                                  By {activity.performedByName || "Unknown user"}
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

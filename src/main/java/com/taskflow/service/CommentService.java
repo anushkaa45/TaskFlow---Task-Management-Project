@@ -31,6 +31,7 @@ public class CommentService {
     private final ProjectMemberRepository projectMemberRepository;
     private final NotificationService notificationService;
     private final AuthenticatedUserService authenticatedUserService;
+    private final ActivityLogService activityLogService;
 
     public CommentService(
             CommentRepository commentRepository,
@@ -38,7 +39,7 @@ public class CommentService {
             UserRepository userRepository,
             ProjectMemberRepository projectMemberRepository,
             NotificationService notificationService,
-            AuthenticatedUserService authenticatedUserService) {
+            AuthenticatedUserService authenticatedUserService, ActivityLogService activityLogService) {
 
         this.commentRepository = commentRepository;
         this.taskRepository = taskRepository;
@@ -46,6 +47,7 @@ public class CommentService {
         this.projectMemberRepository = projectMemberRepository;
         this.notificationService = notificationService;
         this.authenticatedUserService = authenticatedUserService;
+        this.activityLogService = activityLogService;
     }
 
     // Convert Comment entity into response DTO
@@ -139,6 +141,15 @@ public class CommentService {
         comment.setUser(user);
 
         Comment savedComment = commentRepository.save(comment);
+
+        // Record comment activity
+        activityLogService.logActivity(
+                "TASK_COMMENT_ADDED",
+                user.getName() + " added a comment to task: "
+                        + task.getTitle(),
+                task.getProject(),
+                task
+        );
 
         // Notify assigned user if different from commenter
         if (task.getAssignedTo() != null) {

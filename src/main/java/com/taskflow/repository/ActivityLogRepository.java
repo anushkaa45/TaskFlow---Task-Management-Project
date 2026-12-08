@@ -22,5 +22,10 @@ public interface ActivityLogRepository
     List<ActivityLog> findByPerformedBy_IdOrderByCreatedAtDesc(Long userId);
 
     // Get previous activity records associated with a task
+    // Used when deleting a task to preserve activity history
     List<ActivityLog> findByTask_Id(Long taskId);
+
+    // Get activities related to a particular task, newest first
+    // Used for the Task Activity Timeline
+    List<ActivityLog> findByTask_IdOrderByCreatedAtDesc(Long taskId);
 }
