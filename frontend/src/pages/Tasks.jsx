@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ListTodo,
   Plus,
@@ -13,11 +13,14 @@ import {
   Pencil,
   Trash2,
   MoreVertical,
+  MessageCircle,
+  Send,
 } from "lucide-react";
 
 import taskService from "../services/taskService";
 import projectService from "../services/projectService";
 import projectMemberService from "../services/projectMemberService";
+import commentService from "../services/commentService";
 import { useAuth } from "../context/AuthContext";
 
 const initialForm = {
@@ -70,6 +73,19 @@ export default function Tasks() {
   const [selectedTask, setSelectedTask] = useState(null);
 
   const [formData, setFormData] = useState(initialForm);
+
+  // Task comments
+  const [expandedCommentsTaskId, setExpandedCommentsTaskId] = useState(null);
+  const [comments, setComments] = useState([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentText, setCommentText] = useState("");
+  const [commentError, setCommentError] = useState("");
+  const [commentActionLoading, setCommentActionLoading] = useState(false);
+  const [editingCommentId, setEditingCommentId] = useState(null);
+  const [editingCommentText, setEditingCommentText] = useState("");
+
+  // Detect clicks outside the currently open comments panel.
+  const commentsContainerRef = useRef(null);
 
   // Load only members belonging to the selected project.
   useEffect(() => {
@@ -134,6 +150,31 @@ export default function Tasks() {
   useEffect(() => {
     fetchTasks();
   }, []);
+
+  // Close the comments panel when the user clicks outside it.
+  useEffect(() => {
+    if (expandedCommentsTaskId === null) return;
+
+    const handleCommentsOutsideClick = (event) => {
+      if (
+        commentsContainerRef.current &&
+        !commentsContainerRef.current.contains(event.target)
+      ) {
+        setExpandedCommentsTaskId(null);
+        setComments([]);
+        setCommentText("");
+        setCommentError("");
+        setEditingCommentId(null);
+        setEditingCommentText("");
+      }
+    };
+
+    document.addEventListener("pointerdown", handleCommentsOutsideClick);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleCommentsOutsideClick);
+    };
+  }, [expandedCommentsTaskId]);
 
   // Close any open task menu when the user clicks outside it
   useEffect(() => {
@@ -375,6 +416,158 @@ export default function Tasks() {
     e.currentTarget.closest("details")?.removeAttribute("open");
   };
 
+  // Format comment date and time.
+  const formatCommentDate = (date) => {
+    if (!date) return "";
+
+    const parsedDate = new Date(date);
+    if (Number.isNaN(parsedDate.getTime())) return "";
+
+    return parsedDate.toLocaleString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  // Load comments belonging to a task.
+  const loadTaskComments = async (taskId) => {
+    setCommentsLoading(true);
+    setCommentError("");
+
+    try {
+      const data = await commentService.getCommentsByTask(taskId);
+      setComments(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setComments([]);
+      setCommentError(
+        err.response?.data?.message || "Unable to load comments."
+      );
+    } finally {
+      setCommentsLoading(false);
+    }
+  };
+
+  // Open or close the discussion panel for a task.
+  const toggleTaskComments = async (taskId) => {
+    if (expandedCommentsTaskId === taskId) {
+      setExpandedCommentsTaskId(null);
+      setComments([]);
+      setCommentText("");
+      setCommentError("");
+      setEditingCommentId(null);
+      setEditingCommentText("");
+      return;
+    }
+
+    setExpandedCommentsTaskId(taskId);
+    setComments([]);
+    setCommentText("");
+    setCommentError("");
+    setEditingCommentId(null);
+    setEditingCommentText("");
+
+    await loadTaskComments(taskId);
+  };
+
+  // Add a comment.
+  const handleAddComment = async (taskId) => {
+    if (!commentText.trim()) {
+      setCommentError("Please enter a comment.");
+      return;
+    }
+
+    setCommentActionLoading(true);
+    setCommentError("");
+
+    try {
+      await commentService.addComment({
+        taskId: Number(taskId),
+        content: commentText.trim(),
+      });
+
+      setCommentText("");
+      await loadTaskComments(taskId);
+    } catch (err) {
+      setCommentError(
+        err.response?.data?.message || "Unable to add comment."
+      );
+    } finally {
+      setCommentActionLoading(false);
+    }
+  };
+
+  // Begin editing a comment.
+  const startEditComment = (comment) => {
+    setEditingCommentId(comment.id);
+    setEditingCommentText(comment.content || "");
+    setCommentError("");
+  };
+
+  // Cancel comment editing.
+  const cancelEditComment = () => {
+    setEditingCommentId(null);
+    setEditingCommentText("");
+    setCommentError("");
+  };
+
+  // Save an edited comment.
+  const handleUpdateComment = async (commentId) => {
+    if (!editingCommentText.trim()) {
+      setCommentError("Comment cannot be empty.");
+      return;
+    }
+
+    setCommentActionLoading(true);
+    setCommentError("");
+
+    try {
+      await commentService.updateComment(
+        commentId,
+        editingCommentText.trim()
+      );
+
+      setEditingCommentId(null);
+      setEditingCommentText("");
+      await loadTaskComments(expandedCommentsTaskId);
+    } catch (err) {
+      setCommentError(
+        err.response?.data?.message || "Unable to update comment."
+      );
+    } finally {
+      setCommentActionLoading(false);
+    }
+  };
+
+  // Delete a comment.
+  const handleDeleteComment = async (commentId) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this comment?"
+    );
+
+    if (!confirmed) return;
+
+    setCommentActionLoading(true);
+    setCommentError("");
+
+    try {
+      await commentService.deleteComment(commentId);
+      if (editingCommentId === commentId) {
+        setEditingCommentId(null);
+        setEditingCommentText("");
+      }
+      await loadTaskComments(expandedCommentsTaskId);
+    } catch (err) {
+      setCommentError(
+        err.response?.data?.message || "Unable to delete comment."
+      );
+    } finally {
+      setCommentActionLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
 
@@ -601,6 +794,190 @@ export default function Tasks() {
                     </details>
                   )}
 
+                </div>
+
+                {/* Task Comments and Discussion */}
+                <div
+                  ref={commentsContainerRef}
+                  className="mt-4 border-t border-slate-100 pt-3"
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleTaskComments(task.id)}
+                    className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-indigo-600 transition hover:bg-indigo-50"
+                  >
+                    <MessageCircle size={17} />
+                    {expandedCommentsTaskId === task.id
+                      ? "Hide Comments"
+                      : "Comments"}
+                  </button>
+
+                  {expandedCommentsTaskId === task.id && (
+                    <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                      <div className="mb-4 flex items-center justify-between gap-3">
+                        <h4 className="font-bold text-slate-800">
+                          Task Discussion
+                        </h4>
+                        <span className="rounded-full bg-indigo-100 px-2.5 py-1 text-xs font-semibold text-indigo-700">
+                          {comments.length} {comments.length === 1 ? "comment" : "comments"}
+                        </span>
+                      </div>
+
+                      {commentError && (
+                        <div className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+                          {commentError}
+                        </div>
+                      )}
+
+                      {/* Add a new comment */}
+                      <div className="mb-5">
+                        <textarea
+                          value={commentText}
+                          onChange={(e) => setCommentText(e.target.value)}
+                          placeholder="Write your comment..."
+                          rows={3}
+                          maxLength={2000}
+                          className="w-full resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                        />
+
+                        <div className="mt-2 flex items-center justify-between gap-3">
+                          <span className="text-xs text-slate-400">
+                            {commentText.length}/2000 characters
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={() => handleAddComment(task.id)}
+                            disabled={commentActionLoading || !commentText.trim()}
+                            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {commentActionLoading ? (
+                              <Loader2 size={15} className="animate-spin" />
+                            ) : (
+                              <Send size={15} />
+                            )}
+                            Send
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="border-t border-slate-200 pt-4">
+                        <h5 className="mb-3 text-sm font-bold text-slate-700">
+                          Previous Comments
+                        </h5>
+
+                        {commentsLoading ? (
+                          <div className="flex items-center justify-center gap-2 py-6 text-sm text-slate-500">
+                            <Loader2 size={17} className="animate-spin" />
+                            Loading comments...
+                          </div>
+                        ) : comments.length === 0 ? (
+                          <div className="rounded-lg border border-dashed border-slate-200 bg-white py-7 text-center">
+                            <MessageCircle size={25} className="mx-auto text-slate-300" />
+                            <p className="mt-2 text-sm text-slate-500">
+                              No comments yet.
+                            </p>
+                            <p className="mt-1 text-xs text-slate-400">
+                              Start the discussion for this task.
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="space-y-3">
+                            {comments.map((comment) => (
+                              <div
+                                key={comment.id}
+                                className="rounded-xl border border-slate-200 bg-white p-4"
+                              >
+                                <div className="flex items-start justify-between gap-3">
+                                  <div className="flex min-w-0 items-center gap-2">
+                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700">
+                                      {comment.userName?.trim()?.charAt(0)?.toUpperCase() || "U"}
+                                    </div>
+
+                                    <div className="min-w-0">
+                                      <p className="truncate text-sm font-bold text-slate-800">
+                                        {comment.userName || "Unknown User"}
+                                      </p>
+                                      <p className="text-xs text-slate-400">
+                                        {formatCommentDate(comment.createdAt)}
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  <div className="flex shrink-0 items-center gap-1">
+                                    <button
+                                      type="button"
+                                      title="Edit comment"
+                                      onClick={() => startEditComment(comment)}
+                                      disabled={commentActionLoading}
+                                      className="rounded-lg p-2 text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-600 disabled:opacity-40"
+                                    >
+                                      <Pencil size={15} />
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      title="Delete comment"
+                                      onClick={() => handleDeleteComment(comment.id)}
+                                      disabled={commentActionLoading}
+                                      className="rounded-lg p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                                    >
+                                      <Trash2 size={15} />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {editingCommentId === comment.id ? (
+                                  <div className="mt-3">
+                                    <textarea
+                                      value={editingCommentText}
+                                      onChange={(e) => setEditingCommentText(e.target.value)}
+                                      maxLength={2000}
+                                      rows={3}
+                                      className="w-full resize-none rounded-lg border border-slate-200 p-3 text-sm text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                                    />
+
+                                    <div className="mt-2 flex justify-end gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={cancelEditComment}
+                                        disabled={commentActionLoading}
+                                        className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+                                      >
+                                        Cancel
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => handleUpdateComment(comment.id)}
+                                        disabled={commentActionLoading || !editingCommentText.trim()}
+                                        className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+                                      >
+                                        {commentActionLoading ? "Saving..." : "Save Changes"}
+                                      </button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">
+                                    {comment.content}
+                                  </p>
+                                )}
+
+                                {comment.updatedAt &&
+                                  comment.createdAt &&
+                                  new Date(comment.updatedAt).getTime() >
+                                    new Date(comment.createdAt).getTime() && (
+                                    <p className="mt-2 text-[11px] italic text-slate-400">
+                                      Edited
+                                    </p>
+                                  )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
