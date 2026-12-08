@@ -1,4 +1,3 @@
-
 package com.taskflow.service;
 
 import com.taskflow.dto.request.TaskRequestDTO;
@@ -12,6 +11,7 @@ import com.taskflow.repository.ProjectRepository;
 import com.taskflow.repository.ProjectMemberRepository;
 import com.taskflow.repository.TaskRepository;
 import com.taskflow.repository.UserRepository;
+import com.taskflow.repository.ActivityLogRepository;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class TaskService {
@@ -34,6 +35,8 @@ public class TaskService {
     private final NotificationService notificationService;
     private final AuthenticatedUserService authenticatedUserService;
     private final EmailService emailService;
+    private final ActivityLogService activityLogService;
+    private final ActivityLogRepository activityLogRepository;
 
     public TaskService(
             TaskRepository taskRepository,
@@ -42,7 +45,9 @@ public class TaskService {
             UserRepository userRepository,
             NotificationService notificationService,
             AuthenticatedUserService authenticatedUserService,
-            EmailService emailService) {
+            EmailService emailService,
+            ActivityLogService activityLogService,
+            ActivityLogRepository activityLogRepository) {
 
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;
@@ -51,6 +56,8 @@ public class TaskService {
         this.notificationService = notificationService;
         this.authenticatedUserService = authenticatedUserService;
         this.emailService = emailService;
+        this.activityLogService = activityLogService;
+        this.activityLogRepository = activityLogRepository;
     }
 
     // Convert Task entity into TaskResponseDTO
@@ -158,6 +165,24 @@ public class TaskService {
         task.setAssignedTo(user);
 
         Task savedTask = taskRepository.save(task);
+
+        // Record task creation
+        activityLogService.logActivity(
+                "TASK_CREATED",
+                "Created task: " + savedTask.getTitle()
+                        + " in project: " + project.getName(),
+                project,
+                savedTask
+        );
+
+        // Record task assignment
+        activityLogService.logActivity(
+                "TASK_ASSIGNED",
+                "Assigned task '" + savedTask.getTitle()
+                        + "' to " + savedTask.getAssignedTo().getName(),
+                project,
+                savedTask
+        );
 
         // Create in-app notification
         notificationService.createNotification(
@@ -268,7 +293,7 @@ public class TaskService {
                 .toList();
     }
 
-    // Update a task
+    // Update a task, including optional reassignment by ADMIN / PROJECT_MANAGER
     @Transactional
     public TaskResponseDTO updateTask(
             Long id, TaskUpdateRequestDTO request) {
@@ -277,6 +302,13 @@ public class TaskService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
                                 "Task not found with id: " + id));
+
+        TaskStatus previousStatus = task.getStatus();
+        String previousTitle = task.getTitle();
+        String previousDescription = task.getDescription();
+        TaskPriority previousPriority = task.getPriority();
+        var previousDueDate = task.getDueDate();
+        User previousAssignee = task.getAssignedTo();
 
         String role = getCurrentRole();
 
@@ -287,14 +319,12 @@ public class TaskService {
                         "You can only update tasks assigned to you");
             }
 
-            // Members can change only task status
+            // Members can change only task status. They cannot reassign tasks.
             task.setStatus(request.getStatus());
 
         } else {
 
             checkProjectManagementAccess(task.getProject());
-
-            TaskStatus previousStatus = task.getStatus();
 
             task.setTitle(request.getTitle());
             task.setDescription(request.getDescription());
@@ -302,42 +332,106 @@ public class TaskService {
             task.setPriority(request.getPriority());
             task.setDueDate(request.getDueDate());
 
-            // Send notifications only when status actually changes
-            if (previousStatus != task.getStatus()) {
+            // Reassign only when a different assignee ID is provided.
+            if (request.getAssignedToUserId() != null
+                    && !request.getAssignedToUserId().equals(previousAssignee.getId())) {
 
-                // Create in-app notification
-                notificationService.createNotification(
-                        task.getAssignedTo().getId(),
-                        "Your task " + task.getTitle()
-                                + " status has changed to "
-                                + task.getStatus(),
-                        NotificationType.TASK_STATUS_CHANGED
-                );
+                User newAssignee = userRepository.findById(request.getAssignedToUserId())
+                        .orElseThrow(() ->
+                                new ResourceNotFoundException(
+                                        "User not found with id: "
+                                                + request.getAssignedToUserId()));
 
-                // Send task status update email
-                emailService.sendEmail(
-                        task.getAssignedTo().getEmail(),
-                        "Task Status Updated - TaskFlow",
-                        "Hello " + task.getAssignedTo().getName() + ",\n\n"
-                                + "The status of your task has been updated.\n\n"
-                                + "----------------------------------------\n"
-                                + "             TASK DETAILS\n"
-                                + "----------------------------------------\n\n"
-                                + "Task:       " + task.getTitle() + "\n"
-                                + "Project:    " + task.getProject().getName() + "\n"
-                                + "New Status: " + task.getStatus() + "\n"
-                                + "Priority:   " + task.getPriority() + "\n"
-                                + "Due Date:   " + task.getDueDate() + "\n\n"
-                                + "----------------------------------------\n\n"
-                                + "Please log in to TaskFlow to view the updated\n"
-                                + "task details.\n\n"
-                                + "Best regards,\n"
-                                + "TaskFlow Team"
-                );
+                // Enforce project membership before assigning the task.
+                if (!projectMemberRepository.existsByProject_IdAndUser_Id(
+                        task.getProject().getId(), newAssignee.getId())) {
+                    throw new IllegalArgumentException(
+                            "Assigned user must be a member of the project");
+                }
+
+                task.setAssignedTo(newAssignee);
             }
         }
 
+        // Save the task after applying status, detail and assignee changes.
         Task updatedTask = taskRepository.save(task);
+
+        boolean detailsChanged =
+                !Objects.equals(previousTitle, updatedTask.getTitle())
+                        || !Objects.equals(previousDescription, updatedTask.getDescription())
+                        || previousPriority != updatedTask.getPriority()
+                        || !Objects.equals(previousDueDate, updatedTask.getDueDate());
+
+        if (detailsChanged) {
+            activityLogService.logActivity(
+                    "TASK_UPDATED",
+                    "Updated task: " + updatedTask.getTitle(),
+                    updatedTask.getProject(),
+                    updatedTask
+            );
+        }
+
+        if (previousStatus != updatedTask.getStatus()) {
+            activityLogService.logActivity(
+                    "TASK_STATUS_CHANGED",
+                    "Changed status of task '" + updatedTask.getTitle()
+                            + "' from " + previousStatus
+                            + " to " + updatedTask.getStatus(),
+                    updatedTask.getProject(),
+                    updatedTask
+            );
+
+            notificationService.createNotification(
+                    updatedTask.getAssignedTo().getId(),
+                    "Your task " + updatedTask.getTitle()
+                            + " status has changed to " + updatedTask.getStatus(),
+                    NotificationType.TASK_STATUS_CHANGED
+            );
+
+            emailService.sendEmail(
+                    updatedTask.getAssignedTo().getEmail(),
+                    "Task Status Updated - TaskFlow",
+                    "Hello " + updatedTask.getAssignedTo().getName() + ",\n\n"
+                            + "The status of your task has been updated.\n\n"
+                            + "Task: " + updatedTask.getTitle() + "\n"
+                            + "Project: " + updatedTask.getProject().getName() + "\n"
+                            + "New Status: " + updatedTask.getStatus() + "\n"
+                            + "Priority: " + updatedTask.getPriority() + "\n"
+                            + "Due Date: " + updatedTask.getDueDate() + "\n\n"
+                            + "Best regards,\nTaskFlow Team"
+            );
+        }
+
+        if (!previousAssignee.getId().equals(updatedTask.getAssignedTo().getId())) {
+            User newAssignee = updatedTask.getAssignedTo();
+
+            activityLogService.logActivity(
+                    "TASK_ASSIGNED",
+                    "Reassigned task '" + updatedTask.getTitle()
+                            + "' from " + previousAssignee.getName()
+                            + " to " + newAssignee.getName(),
+                    updatedTask.getProject(),
+                    updatedTask
+            );
+
+            notificationService.createNotification(
+                    newAssignee.getId(),
+                    "A task has been assigned to you: " + updatedTask.getTitle(),
+                    NotificationType.TASK_ASSIGNED
+            );
+
+            emailService.sendEmail(
+                    newAssignee.getEmail(),
+                    "Task Assigned - TaskFlow",
+                    "Hello " + newAssignee.getName() + ",\n\n"
+                            + "A task has been assigned to you.\n\n"
+                            + "Task: " + updatedTask.getTitle() + "\n"
+                            + "Project: " + updatedTask.getProject().getName() + "\n"
+                            + "Priority: " + updatedTask.getPriority() + "\n"
+                            + "Due Date: " + updatedTask.getDueDate() + "\n\n"
+                            + "Best regards,\nTaskFlow Team"
+            );
+        }
 
         return mapToResponse(updatedTask);
     }
@@ -352,6 +446,27 @@ public class TaskService {
                                 "Task not found with id: " + id));
 
         checkProjectManagementAccess(task.getProject());
+
+        String taskTitle = task.getTitle();
+        Project project = task.getProject();
+
+        // Find previous activity records associated with this task
+        List<ActivityLog> previousLogs =
+                activityLogRepository.findByTask_Id(id);
+
+        // Clear task references to preserve audit history
+        previousLogs.forEach(log -> log.setTask(null));
+
+        activityLogRepository.saveAll(previousLogs);
+
+        // Record task deletion
+        activityLogService.logActivity(
+                "TASK_DELETED",
+                "Deleted task: " + taskTitle
+                        + " from project: " + project.getName(),
+                project,
+                null
+        );
 
         taskRepository.delete(task);
     }

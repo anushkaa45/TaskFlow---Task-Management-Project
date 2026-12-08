@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import {
   ListTodo,
@@ -91,7 +92,7 @@ export default function Tasks() {
     fetchTasks();
   }, []);
 
-  // Close the three-dot menu when clicking outside
+  // Close any open task menu when the user clicks outside it
   useEffect(() => {
     const handleOutsideClick = (event) => {
       document
@@ -135,8 +136,8 @@ export default function Tasks() {
     }
   };
 
-  // Open Edit Task modal
-  const openEditModal = (task) => {
+  // Open Edit Task modal and load users for reassignment
+  const openEditModal = async (task) => {
     setError("");
     setSuccess("");
 
@@ -154,6 +155,17 @@ export default function Tasks() {
     });
 
     setShowModal(true);
+
+    if (canManageTasks) {
+      try {
+        const userData = await userService.getAllUsers();
+        setUsers(Array.isArray(userData) ? userData : []);
+      } catch (err) {
+        setError(
+          err.response?.data?.message || "Unable to load users."
+        );
+      }
+    }
   };
 
   // Close modal
@@ -196,6 +208,15 @@ export default function Tasks() {
       return;
     }
 
+    if (
+      modalMode === "edit" &&
+      canManageTasks &&
+      !formData.assignedToUserId
+    ) {
+      setError("Please select an assigned user.");
+      return;
+    }
+
     const payload = {
       title: formData.title.trim(),
       description: formData.description.trim(),
@@ -203,6 +224,10 @@ export default function Tasks() {
       priority: formData.priority,
       dueDate: formData.dueDate,
     };
+
+    if (modalMode === "edit" && canManageTasks) {
+      payload.assignedToUserId = Number(formData.assignedToUserId);
+    }
 
     try {
       setFormLoading(true);
@@ -301,7 +326,7 @@ export default function Tasks() {
     isMember &&
     String(task.assignedToUserId) === String(currentUserId);
 
-  // Close menu after selecting an action
+  // Close the three-dot menu after selecting an action
   const closeTaskMenu = (e) => {
     e.currentTarget.closest("details")?.removeAttribute("open");
   };
@@ -404,7 +429,7 @@ export default function Tasks() {
               >
                 <div className="flex items-start justify-between gap-3">
 
-                  {/* Task Details */}
+                  {/* Task details */}
                   <div className="flex min-w-0 items-start gap-3">
 
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
@@ -413,7 +438,7 @@ export default function Tasks() {
 
                     <div className="min-w-0">
 
-                      {/* Title and Badges */}
+                      {/* Title and badges */}
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-bold text-slate-800">
                           {task.title}
@@ -443,7 +468,7 @@ export default function Tasks() {
                         {task.description || "No description"}
                       </p>
 
-                      {/* Project, User and Due Date */}
+                      {/* Project, user and due date */}
                       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-400">
 
                         <span className="flex items-center gap-1">
@@ -465,7 +490,7 @@ export default function Tasks() {
                     </div>
                   </div>
 
-                  {/* Three-dot Menu */}
+                  {/* Three-dot actions menu */}
                   {(canManageTasks || canUpdateStatus(task)) && (
                     <details className="task-menu group relative shrink-0">
                       <summary
@@ -639,7 +664,7 @@ export default function Tasks() {
                 </div>
               )}
 
-              {/* Project and User */}
+              {/* Project and User: Create only */}
               {modalMode === "create" && (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
@@ -693,6 +718,35 @@ export default function Tasks() {
                     </select>
                   </div>
 
+                </div>
+              )}
+
+              {/* Reassign Task: Admin and Project Manager only */}
+              {modalMode === "edit" && canManageTasks && (
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-slate-700">
+                    Assign To *
+                  </label>
+
+                  <select
+                    name="assignedToUserId"
+                    value={formData.assignedToUserId}
+                    onChange={handleChange}
+                    required
+                    className={inputClass}
+                  >
+                    <option value="">Select user</option>
+
+                    {users.map((person) => (
+                      <option key={person.id} value={person.id}>
+                        {person.name} ({person.role})
+                      </option>
+                    ))}
+                  </select>
+
+                  <p className="mt-2 text-xs text-slate-400">
+                    Only users who are members of this project can be assigned.
+                  </p>
                 </div>
               )}
 

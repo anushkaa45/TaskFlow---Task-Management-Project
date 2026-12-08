@@ -11,6 +11,8 @@ import MemberDashboard from "./pages/MemberDashboard";
 import Projects from "./pages/Projects";
 import Tasks from "./pages/Tasks";
 import Notifications from "./pages/Notifications";
+import ActivityLogs from "./pages/ActivityLogs";
+
 import Login from "./pages/Login";
 import OAuthCallback from "./pages/OAuthCallback";
 
@@ -64,6 +66,12 @@ function App() {
                   <Route
                     path="/notifications"
                     element={<Notifications />}
+                  />
+
+                  {/* Activity Logs */}
+                  <Route
+                    path="/activity-logs"
+                    element={<ActivityLogs />}
                   />
 
                   <Route

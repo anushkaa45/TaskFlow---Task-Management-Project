@@ -20,6 +20,7 @@ import {
   Search,
   ChevronDown,
   Sparkles,
+  Activity,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
@@ -31,6 +32,7 @@ const navigation = [
   { name: "My Tasks", path: "/tasks", icon: CheckSquare },
   { name: "Team", path: "/team", icon: Users },
   { name: "Calendar", path: "/calendar", icon: CalendarDays },
+  { name: "Activity Logs", path: "/activity-logs", icon: Activity },
 ];
 
 export default function DashboardLayout({ children }) {

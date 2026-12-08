@@ -8,9 +8,7 @@ import jakarta.validation.constraints.*;
 
 import java.time.LocalDate;
 
-@Schema(
-        description = "Request DTO used to update an existing task."
-)
+@Schema(description = "Request DTO used to update an existing task.")
 public class TaskUpdateRequestDTO {
 
     @Schema(
@@ -19,7 +17,8 @@ public class TaskUpdateRequestDTO {
             requiredMode = Schema.RequiredMode.REQUIRED
     )
     @NotBlank(message = "Task title is required")
-    @Size(min = 3, max = 150, message = "Title must be between 3 and 150 characters")
+    @Size(min = 3, max = 150,
+            message = "Title must be between 3 and 150 characters")
     private String title;
 
     @Schema(
@@ -49,13 +48,19 @@ public class TaskUpdateRequestDTO {
     private TaskPriority priority;
 
     @Schema(
-            description = "Updated due date in YYYY-MM-DD format. Cannot be in the past.",
+            description = "Updated due date in YYYY-MM-DD format",
             example = "2026-12-20",
             requiredMode = Schema.RequiredMode.REQUIRED
     )
     @NotNull(message = "Due date is required")
     @FutureOrPresent(message = "Due date cannot be in the past")
     private LocalDate dueDate;
+
+    @Schema(
+            description = "ID of the user to whom the task should be assigned",
+            example = "2"
+    )
+    private Long assignedToUserId;
 
     public TaskUpdateRequestDTO() {
     }
@@ -98,5 +103,13 @@ public class TaskUpdateRequestDTO {
 
     public void setDueDate(LocalDate dueDate) {
         this.dueDate = dueDate;
+    }
+
+    public Long getAssignedToUserId() {
+        return assignedToUserId;
+    }
+
+    public void setAssignedToUserId(Long assignedToUserId) {
+        this.assignedToUserId = assignedToUserId;
     }
 }

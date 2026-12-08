@@ -10,6 +10,7 @@ import com.taskflow.repository.ProjectRepository;
 import com.taskflow.repository.ProjectMemberRepository;
 import com.taskflow.repository.TaskRepository;
 import com.taskflow.repository.UserRepository;
+import com.taskflow.repository.ActivityLogRepository;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -48,9 +49,17 @@ class TaskServiceTest {
     @Mock
     private NotificationService notificationService;
 
-    // Added mock for email notifications
+    // Email notification mock
     @Mock
     private EmailService emailService;
+
+    // Activity log service mock
+    @Mock
+    private ActivityLogService activityLogService;
+
+    // Activity log repository mock
+    @Mock
+    private ActivityLogRepository activityLogRepository;
 
     @Mock
     private AuthenticatedUserService authenticatedUserService;
@@ -833,3 +842,4 @@ class TaskServiceTest {
         );
     }
 }
+

@@ -6,7 +6,6 @@ import com.taskflow.dto.request.ProjectUpdateRequestDTO;
 import com.taskflow.dto.response.ProjectResponseDTO;
 
 import com.taskflow.entity.Project;
-import com.taskflow.entity.ProjectMember;
 import com.taskflow.entity.User;
 
 import com.taskflow.exception.ResourceNotFoundException;
@@ -28,17 +27,20 @@ public class ProjectService {
     private final ProjectMemberRepository projectMemberRepository;
     private final UserRepository userRepository;
     private final AuthenticatedUserService authenticatedUserService;
+    private final ActivityLogService activityLogService;
 
     public ProjectService(
             ProjectRepository projectRepository,
             ProjectMemberRepository projectMemberRepository,
             UserRepository userRepository,
-            AuthenticatedUserService authenticatedUserService) {
+            AuthenticatedUserService authenticatedUserService,
+            ActivityLogService activityLogService) {
 
         this.projectRepository = projectRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.userRepository = userRepository;
         this.authenticatedUserService = authenticatedUserService;
+        this.activityLogService = activityLogService;
     }
 
     private ProjectResponseDTO mapToResponse(Project project) {
@@ -133,6 +135,14 @@ public class ProjectService {
 
         Project savedProject = projectRepository.save(project);
 
+        // Record project creation
+        activityLogService.logActivity(
+                "PROJECT_CREATED",
+                "Created project: " + savedProject.getName(),
+                savedProject,
+                null
+        );
+
         return mapToResponse(savedProject);
     }
 
@@ -224,6 +234,18 @@ public class ProjectService {
                                 "Project not found with id: " + id));
 
         checkProjectManagementAccess(project);
+
+        String projectName = project.getName();
+
+        // Record deletion before deleting the project.
+        // Keep project reference null so the audit record
+        // does not prevent project deletion through its foreign key.
+        activityLogService.logActivity(
+                "PROJECT_DELETED",
+                "Deleted project: " + projectName,
+                null,
+                null
+        );
 
         projectRepository.delete(project);
     }

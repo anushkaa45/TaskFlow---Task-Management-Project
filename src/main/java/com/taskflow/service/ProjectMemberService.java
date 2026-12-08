@@ -5,9 +5,12 @@ import com.taskflow.entity.Project;
 import com.taskflow.entity.ProjectMember;
 import com.taskflow.entity.User;
 import com.taskflow.entity.NotificationType;
+
 import com.taskflow.dto.response.UserResponseDTO;
+
 import com.taskflow.exception.ResourceAlreadyExistsException;
 import com.taskflow.exception.ResourceNotFoundException;
+
 import com.taskflow.repository.ProjectMemberRepository;
 import com.taskflow.repository.ProjectRepository;
 import com.taskflow.repository.UserRepository;
@@ -26,19 +29,22 @@ public class ProjectMemberService {
     private final UserRepository userRepository;
     private final NotificationService notificationService;
     private final AuthenticatedUserService authenticatedUserService;
+    private final ActivityLogService activityLogService;
 
     public ProjectMemberService(
             ProjectMemberRepository projectMemberRepository,
             ProjectRepository projectRepository,
             UserRepository userRepository,
             NotificationService notificationService,
-            AuthenticatedUserService authenticatedUserService) {
+            AuthenticatedUserService authenticatedUserService,
+            ActivityLogService activityLogService) {
 
         this.projectMemberRepository = projectMemberRepository;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
         this.authenticatedUserService = authenticatedUserService;
+        this.activityLogService = activityLogService;
     }
 
     // Check whether the logged-in user can manage this project
@@ -115,6 +121,16 @@ public class ProjectMemberService {
 
         projectMemberRepository.save(projectMember);
 
+        // Record member addition
+        activityLogService.logActivity(
+                "PROJECT_MEMBER_ADDED",
+                "Added " + user.getName()
+                        + " to project: " + project.getName(),
+                project,
+                null
+        );
+
+        // Send in-app notification
         notificationService.createNotification(
                 userId,
                 "You have been added to the project: " + project.getName(),
@@ -177,6 +193,17 @@ public class ProjectMemberService {
                         .orElseThrow(() ->
                                 new ResourceNotFoundException(
                                         "Membership not found"));
+
+        User user = membership.getUser();
+
+        // Record member removal before deleting membership
+        activityLogService.logActivity(
+                "PROJECT_MEMBER_REMOVED",
+                "Removed " + user.getName()
+                        + " from project: " + project.getName(),
+                project,
+                null
+        );
 
         projectMemberRepository.delete(membership);
     }

@@ -43,9 +43,11 @@ class ProjectServiceTest {
     @Mock
     private AuthenticatedUserService authenticatedUserService;
 
+    @Mock
+    private ActivityLogService activityLogService;
+
     @InjectMocks
     private ProjectService projectService;
-
     @Test
     void memberCannotCreateProject() {
 
