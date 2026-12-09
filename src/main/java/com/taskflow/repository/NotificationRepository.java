@@ -1,7 +1,7 @@
-
 package com.taskflow.repository;
 
 import com.taskflow.entity.Notification;
+import com.taskflow.entity.NotificationType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -18,4 +18,11 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     // Count unread notifications of a particular user
     long countByRecipient_IdAndIsReadFalse(Long userId);
+
+    // Check whether a similar notification already exists
+    boolean existsByRecipient_IdAndTypeAndMessage(
+            Long userId,
+            NotificationType type,
+            String message
+    );
 }

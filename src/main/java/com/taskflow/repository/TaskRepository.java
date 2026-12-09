@@ -38,7 +38,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
             Pageable pageable
     );
 
-
     long countByStatus(TaskStatus status);
 
     long countByPriority(TaskPriority priority);
@@ -62,7 +61,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
             TaskStatus status
     );
 
-
     long countByProject_CreatedBy_Id(Long managerId);
 
     long countByProject_CreatedBy_IdAndStatus(
@@ -81,7 +79,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
             TaskStatus status
     );
 
-
     List<Task> findByProject_CreatedBy_Id(Long managerId);
 
     Page<Task> findByProject_CreatedBy_IdAndTitleContainingIgnoreCaseAndStatusAndPriority(
@@ -91,7 +88,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
             TaskPriority priority,
             Pageable pageable
     );
-
 
     Page<Task> findByProject_CreatedBy_IdAndStatus(
             Long managerId,
@@ -111,4 +107,13 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
             Pageable pageable
     );
 
+    List<Task> findByDueDateAndStatusNot(
+            LocalDate dueDate,
+            TaskStatus status
+    );
+
+    List<Task> findByDueDateBeforeAndStatusNot(
+            LocalDate date,
+            TaskStatus status
+    );
 }
