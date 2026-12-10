@@ -41,11 +41,23 @@ public class UserResponseDTO {
     )
     private LocalDateTime createdAt;
 
+    @Schema(
+            description = "URL used to retrieve the user's profile photo",
+            example = "/api/users/me/photo"
+    )
+    private String profilePhotoUrl;
+
     public UserResponseDTO() {
     }
 
-    public UserResponseDTO(Long id, String name, String email,
-                           String role, LocalDateTime createdAt) {
+    // Existing constructor retained for compatibility
+    public UserResponseDTO(
+            Long id,
+            String name,
+            String email,
+            String role,
+            LocalDateTime createdAt) {
+
         this.id = id;
         this.name = name;
         this.email = email;
@@ -91,5 +103,13 @@ public class UserResponseDTO {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getProfilePhotoUrl() {
+        return profilePhotoUrl;
+    }
+
+    public void setProfilePhotoUrl(String profilePhotoUrl) {
+        this.profilePhotoUrl = profilePhotoUrl;
     }
 }

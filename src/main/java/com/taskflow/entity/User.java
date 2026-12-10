@@ -34,6 +34,15 @@ public class User {
     @Column(name = "provider_subject", unique = true, length = 255)
     private String providerSubject;
 
+    // User profile photo stored in MySQL
+    @Lob
+    @Column(name = "profile_photo", columnDefinition = "LONGBLOB")
+    private byte[] profilePhoto;
+
+    // Photo content type, such as image/jpeg or image/png
+    @Column(name = "profile_photo_content_type", length = 50)
+    private String profilePhotoContentType;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -108,6 +117,22 @@ public class User {
 
     public void setProviderSubject(String providerSubject) {
         this.providerSubject = providerSubject;
+    }
+
+    public byte[] getProfilePhoto() {
+        return profilePhoto;
+    }
+
+    public void setProfilePhoto(byte[] profilePhoto) {
+        this.profilePhoto = profilePhoto;
+    }
+
+    public String getProfilePhotoContentType() {
+        return profilePhotoContentType;
+    }
+
+    public void setProfilePhotoContentType(String profilePhotoContentType) {
+        this.profilePhotoContentType = profilePhotoContentType;
     }
 
     public LocalDateTime getCreatedAt() {

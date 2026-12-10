@@ -1,11 +1,13 @@
-
 package com.taskflow.controller;
 
 import com.taskflow.dto.request.SetPasswordRequestDTO;
 import com.taskflow.dto.request.UserRequestDTO;
 import com.taskflow.dto.request.UserUpdateRequestDTO;
+import com.taskflow.dto.request.UserProfileUpdateRequestDTO;
+
 import com.taskflow.dto.response.UserResponseDTO;
 import com.taskflow.dto.response.ErrorResponseDTO;
+
 import com.taskflow.service.UserService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,10 +21,14 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -94,7 +100,10 @@ public class UserController {
         this.userService = userService;
     }
 
-    // Public registration
+    // =========================================================
+    // PUBLIC REGISTRATION
+    // =========================================================
+
     @Operation(
             summary = "Register a new user",
             description = "Creates a new user account. Registration is public and does not require JWT authentication."
@@ -109,7 +118,9 @@ public class UserController {
                     responseCode = "400",
                     description = "Invalid registration data",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
                             examples = {
                                     @ExampleObject(
                                             name = "Validation Error",
@@ -134,7 +145,9 @@ public class UserController {
                     responseCode = "409",
                     description = "Email already exists",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
                             examples = @ExampleObject(
                                     name = "Duplicate Email",
                                     value = EXAMPLE_409
@@ -146,7 +159,9 @@ public class UserController {
                     responseCode = "500",
                     description = "Internal server error",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
                             examples = @ExampleObject(
                                     name = "Internal Server Error",
                                     value = EXAMPLE_500
@@ -159,12 +174,17 @@ public class UserController {
     public ResponseEntity<UserResponseDTO> registerUser(
             @Valid @RequestBody UserRequestDTO requestDTO) {
 
-        UserResponseDTO response = userService.registerUser(requestDTO);
+        UserResponseDTO response =
+                userService.registerUser(requestDTO);
 
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
-    // Only ADMIN can view all users
+
+    // =========================================================
+    // ADMIN: GET ALL USERS
+    // =========================================================
+
     @Operation(
             summary = "Get all users",
             description = "Retrieves all registered users. Only administrators can access this endpoint."
@@ -179,7 +199,9 @@ public class UserController {
                     responseCode = "401",
                     description = "Authentication required",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
                             examples = @ExampleObject(value = EXAMPLE_401)
                     )
             ),
@@ -188,7 +210,9 @@ public class UserController {
                     responseCode = "403",
                     description = "Admin access required",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
                             examples = @ExampleObject(value = EXAMPLE_403)
                     )
             ),
@@ -197,7 +221,9 @@ public class UserController {
                     responseCode = "500",
                     description = "Internal server error",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
                             examples = @ExampleObject(value = EXAMPLE_500)
                     )
             )
@@ -206,12 +232,17 @@ public class UserController {
     @GetMapping
     public ResponseEntity<List<UserResponseDTO>> getAllUsers() {
 
-        List<UserResponseDTO> users = userService.getAllUsers();
+        List<UserResponseDTO> users =
+                userService.getAllUsers();
 
         return ResponseEntity.ok(users);
     }
 
-    // Only ADMIN can view a user by ID
+
+    // =========================================================
+    // ADMIN: GET USER BY ID
+    // =========================================================
+
     @Operation(
             summary = "Get user by ID",
             description = "Retrieves details of a specific user using their ID. Admin access required."
@@ -226,7 +257,9 @@ public class UserController {
                     responseCode = "401",
                     description = "Authentication required",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
                             examples = @ExampleObject(value = EXAMPLE_401)
                     )
             ),
@@ -235,7 +268,9 @@ public class UserController {
                     responseCode = "403",
                     description = "Admin access required",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
                             examples = @ExampleObject(value = EXAMPLE_403)
                     )
             ),
@@ -244,7 +279,9 @@ public class UserController {
                     responseCode = "404",
                     description = "User not found",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
                             examples = @ExampleObject(value = EXAMPLE_404)
                     )
             ),
@@ -253,7 +290,9 @@ public class UserController {
                     responseCode = "500",
                     description = "Internal server error",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
                             examples = @ExampleObject(value = EXAMPLE_500)
                     )
             )
@@ -263,12 +302,17 @@ public class UserController {
     public ResponseEntity<UserResponseDTO> getUserById(
             @PathVariable Long id) {
 
-        UserResponseDTO user = userService.getUserById(id);
+        UserResponseDTO user =
+                userService.getUserById(id);
 
         return ResponseEntity.ok(user);
     }
 
-    // Only ADMIN can update a user
+
+    // =========================================================
+    // ADMIN: UPDATE USER
+    // =========================================================
+
     @Operation(
             summary = "Update user",
             description = "Updates an existing user's details. Only administrators can perform this operation."
@@ -283,7 +327,9 @@ public class UserController {
                     responseCode = "400",
                     description = "Invalid user data",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
                             examples = {
                                     @ExampleObject(
                                             name = "Validation Error",
@@ -308,7 +354,9 @@ public class UserController {
                     responseCode = "401",
                     description = "Authentication required",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
                             examples = @ExampleObject(value = EXAMPLE_401)
                     )
             ),
@@ -317,7 +365,9 @@ public class UserController {
                     responseCode = "403",
                     description = "Admin access required",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
                             examples = @ExampleObject(value = EXAMPLE_403)
                     )
             ),
@@ -326,7 +376,9 @@ public class UserController {
                     responseCode = "404",
                     description = "User not found",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
                             examples = @ExampleObject(value = EXAMPLE_404)
                     )
             ),
@@ -335,7 +387,9 @@ public class UserController {
                     responseCode = "500",
                     description = "Internal server error",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
                             examples = @ExampleObject(value = EXAMPLE_500)
                     )
             )
@@ -352,7 +406,11 @@ public class UserController {
         return ResponseEntity.ok(updatedUser);
     }
 
-    // Only ADMIN can delete a user
+
+    // =========================================================
+    // ADMIN: DELETE USER
+    // =========================================================
+
     @Operation(
             summary = "Delete user",
             description = "Deletes an existing user account. Only administrators can perform this operation."
@@ -367,7 +425,9 @@ public class UserController {
                     responseCode = "401",
                     description = "Authentication required",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
                             examples = @ExampleObject(value = EXAMPLE_401)
                     )
             ),
@@ -376,7 +436,9 @@ public class UserController {
                     responseCode = "403",
                     description = "Admin access required",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
                             examples = @ExampleObject(value = EXAMPLE_403)
                     )
             ),
@@ -385,7 +447,9 @@ public class UserController {
                     responseCode = "404",
                     description = "User not found",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
                             examples = @ExampleObject(value = EXAMPLE_404)
                     )
             ),
@@ -394,7 +458,9 @@ public class UserController {
                     responseCode = "500",
                     description = "Internal server error",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
                             examples = @ExampleObject(value = EXAMPLE_500)
                     )
             )
@@ -409,7 +475,11 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
-    // Only ADMIN can search users by email
+
+    // =========================================================
+    // ADMIN: GET USER BY EMAIL
+    // =========================================================
+
     @Operation(
             summary = "Get user by email",
             description = "Searches for a registered user using their email address. Admin access required."
@@ -424,7 +494,9 @@ public class UserController {
                     responseCode = "401",
                     description = "Authentication required",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
                             examples = @ExampleObject(value = EXAMPLE_401)
                     )
             ),
@@ -433,7 +505,9 @@ public class UserController {
                     responseCode = "403",
                     description = "Admin access required",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
                             examples = @ExampleObject(value = EXAMPLE_403)
                     )
             ),
@@ -442,15 +516,19 @@ public class UserController {
                     responseCode = "404",
                     description = "User not found",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
-                            examples = @ExampleObject(value = """
-                                    {
-                                      "timestamp": "2026-11-12T10:30:00",
-                                      "status": 404,
-                                      "error": "Not Found",
-                                      "message": "User not found with email: user@example.com"
-                                    }
-                                    """)
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
+                            examples = @ExampleObject(
+                                    value = """
+                                            {
+                                              "timestamp": "2026-11-12T10:30:00",
+                                              "status": 404,
+                                              "error": "Not Found",
+                                              "message": "User not found with email: user@example.com"
+                                            }
+                                            """
+                            )
                     )
             ),
 
@@ -458,7 +536,9 @@ public class UserController {
                     responseCode = "500",
                     description = "Internal server error",
                     content = @Content(
-                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            schema = @Schema(
+                                    implementation = ErrorResponseDTO.class
+                            ),
                             examples = @ExampleObject(value = EXAMPLE_500)
                     )
             )
@@ -468,29 +548,141 @@ public class UserController {
     public ResponseEntity<UserResponseDTO> getUserByEmail(
             @PathVariable String email) {
 
-        UserResponseDTO user = userService.getUserByEmail(email);
+        UserResponseDTO user =
+                userService.getUserByEmail(email);
 
         return ResponseEntity.ok(user);
     }
 
-    // Get currently authenticated user's profile
+
+    // =========================================================
+    // CURRENT USER: GET OWN PROFILE
+    // =========================================================
+
     @Operation(
             summary = "Get current user",
             description = "Returns the profile of the currently authenticated user."
     )
     @GetMapping("/me")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER', 'MEMBER')")
     public ResponseEntity<UserResponseDTO> getCurrentUser(
             Authentication authentication) {
 
-        String email = authentication.getName();
-
-        UserResponseDTO user = userService.getUserByEmail(email);
+        UserResponseDTO user =
+                userService.getCurrentUserProfile(
+                        authentication.getName()
+                );
 
         return ResponseEntity.ok(user);
     }
 
-    // Set password for the currently authenticated Google user
+
+    // =========================================================
+    // CURRENT USER: UPDATE OWN PROFILE
+    // =========================================================
+
+    @Operation(
+            summary = "Update current user profile",
+            description = "Allows an authenticated user to update their own profile name."
+    )
+    @PutMapping("/me/profile")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER', 'MEMBER')")
+    public ResponseEntity<UserResponseDTO> updateCurrentUserProfile(
+            @Valid @RequestBody UserProfileUpdateRequestDTO requestDTO,
+            Authentication authentication) {
+
+        UserResponseDTO updatedUser =
+                userService.updateCurrentUserProfile(
+                        authentication.getName(),
+                        requestDTO
+                );
+
+        return ResponseEntity.ok(updatedUser);
+    }
+
+
+    // =========================================================
+    // CURRENT USER: UPLOAD OR CHANGE PROFILE PHOTO
+    // =========================================================
+
+    @Operation(
+            summary = "Upload profile photo",
+            description = "Uploads or replaces the authenticated user's profile photo. JPEG, PNG, and WEBP images are supported."
+    )
+    @PutMapping(
+            value = "/me/photo",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER', 'MEMBER')")
+    public ResponseEntity<UserResponseDTO> uploadProfilePhoto(
+            @RequestParam("file") MultipartFile file,
+            Authentication authentication) {
+
+        UserResponseDTO updatedUser =
+                userService.uploadProfilePhoto(
+                        authentication.getName(),
+                        file
+                );
+
+        return ResponseEntity.ok(updatedUser);
+    }
+
+
+    // =========================================================
+    // CURRENT USER: REMOVE PROFILE PHOTO
+    // =========================================================
+
+    @Operation(
+            summary = "Remove profile photo",
+            description = "Removes the authenticated user's existing profile photo."
+    )
+    @DeleteMapping("/me/photo")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER', 'MEMBER')")
+    public ResponseEntity<UserResponseDTO> removeProfilePhoto(
+            Authentication authentication) {
+
+        UserResponseDTO updatedUser =
+                userService.removeProfilePhoto(
+                        authentication.getName()
+                );
+
+        return ResponseEntity.ok(updatedUser);
+    }
+
+
+    // =========================================================
+    // GET PROFILE PHOTO BY USER ID
+    // =========================================================
+
+    @Operation(
+            summary = "Get user profile photo",
+            description = "Retrieves a user's profile photo."
+    )
+    @GetMapping("/{id}/photo")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER', 'MEMBER')")
+    public ResponseEntity<byte[]> getProfilePhoto(
+            @PathVariable Long id) {
+
+        UserService.ProfilePhotoData photo =
+                userService.getProfilePhoto(id);
+
+        MediaType contentType =
+                photo.contentType() != null
+                        ? MediaType.parseMediaType(photo.contentType())
+                        : MediaType.APPLICATION_OCTET_STREAM;
+
+        return ResponseEntity.ok()
+                .contentType(contentType)
+                .body(photo.data());
+    }
+
+
+    // =========================================================
+    // GOOGLE USER: SET PASSWORD
+    // =========================================================
+
     @PutMapping("/me/password")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER', 'MEMBER')")
     public ResponseEntity<Void> setPassword(
             @Valid @RequestBody SetPasswordRequestDTO requestDTO,
             Authentication authentication) {
