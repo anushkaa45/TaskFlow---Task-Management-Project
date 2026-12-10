@@ -107,12 +107,19 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
             Pageable pageable
     );
 
+    // Due-date reminder methods
     List<Task> findByDueDateAndStatusNot(
             LocalDate dueDate,
             TaskStatus status
     );
 
     List<Task> findByDueDateBeforeAndStatusNot(
+            LocalDate date,
+            TaskStatus status
+    );
+
+    // Count all overdue tasks across the system
+    long countByDueDateBeforeAndStatusNot(
             LocalDate date,
             TaskStatus status
     );

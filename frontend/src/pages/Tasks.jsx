@@ -1,5 +1,5 @@
-
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   ListTodo,
   Plus,
@@ -72,6 +72,9 @@ const formatActivityDescription = (description) => {
 export default function Tasks() {
   const { user } = useAuth();
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const overdueOnly = searchParams.get("filter") === "overdue";
+
   const role = user?.role;
   const currentUserId = user?.id;
 
@@ -102,6 +105,20 @@ export default function Tasks() {
   const [showModal, setShowModal] = useState(false);
   const [modalMode, setModalMode] = useState("create");
   const [selectedTask, setSelectedTask] = useState(null);
+
+  // Read-only task details popup for overdue tasks.
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [detailsTask, setDetailsTask] = useState(null);
+
+  const openDetailsModal = (task) => {
+    setDetailsTask(task);
+    setShowDetailsModal(true);
+  };
+
+  const closeDetailsModal = () => {
+    setShowDetailsModal(false);
+    setDetailsTask(null);
+  };
 
   const [formData, setFormData] = useState(initialForm);
 
@@ -708,17 +725,29 @@ export default function Tasks() {
       const matchesProject =
         projectFilter === "ALL" || taskProjectId === projectFilter;
 
+      // Show only overdue tasks when the URL contains filter=overdue.
+      const matchesOverdue =
+        !overdueOnly ||
+        (task.dueDate &&
+          task.dueDate < getLocalDate() &&
+          task.status !== "COMPLETED");
+
       return (
         matchesSearch &&
         matchesStatus &&
         matchesPriority &&
-        matchesProject
+        matchesProject &&
+        matchesOverdue
       );
     })
     .sort((a, b) => {
       if (sortBy === "DUE_DATE") {
-        const dateA = a.dueDate ? new Date(`${a.dueDate}T00:00:00`).getTime() : Infinity;
-        const dateB = b.dueDate ? new Date(`${b.dueDate}T00:00:00`).getTime() : Infinity;
+        const dateA = a.dueDate
+          ? new Date(`${a.dueDate}T00:00:00`).getTime()
+          : Infinity;
+        const dateB = b.dueDate
+          ? new Date(`${b.dueDate}T00:00:00`).getTime()
+          : Infinity;
         return dateA - dateB;
       }
 
@@ -733,6 +762,7 @@ export default function Tasks() {
     setPriorityFilter("ALL");
     setProjectFilter("ALL");
     setSortBy("NEWEST");
+    setSearchParams({});
   };
 
   return (
@@ -785,7 +815,7 @@ export default function Tasks() {
 
           <div>
             <h2 className="font-bold text-slate-800">
-              All Tasks
+              {overdueOnly ? "Overdue Tasks" : "All Tasks"}
             </h2>
 
             <p className="text-sm text-slate-500">
@@ -869,7 +899,8 @@ export default function Tasks() {
                 statusFilter === "ALL" &&
                 priorityFilter === "ALL" &&
                 projectFilter === "ALL" &&
-                sortBy === "NEWEST"
+                sortBy === "NEWEST" &&
+                !overdueOnly
               }
               className="rounded-lg px-3 py-2 text-sm font-semibold text-indigo-600 transition hover:bg-indigo-50 disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent"
             >
@@ -911,10 +942,12 @@ export default function Tasks() {
           <div className="rounded-xl border border-dashed border-slate-300 py-12 text-center">
             <Search size={34} className="mx-auto text-slate-300" />
             <h3 className="mt-3 font-bold text-slate-700">
-              No matching tasks
+              {overdueOnly ? "No overdue tasks" : "No matching tasks"}
             </h3>
             <p className="mt-1 text-sm text-slate-500">
-              Try changing your search or filters.
+              {overdueOnly
+                ? "There are currently no overdue and incomplete tasks."
+                : "Try changing your search or filters."}
             </p>
             <button
               type="button"
@@ -945,9 +978,20 @@ export default function Tasks() {
 
                       {/* Title and badges */}
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-bold text-slate-800">
-                          {task.title}
-                        </h3>
+                        {overdueOnly ? (
+                          <button
+                            type="button"
+                            onClick={() => openDetailsModal(task)}
+                            className="rounded text-left font-bold text-indigo-700 hover:underline focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                            aria-label={`View details for ${task.title}`}
+                          >
+                            {task.title}
+                          </button>
+                        ) : (
+                          <h3 className="font-bold text-slate-800">
+                            {task.title}
+                          </h3>
+                        )}
 
                         <span
                           className={`rounded-full px-3 py-1.5 text-xs font-bold ${
@@ -1341,6 +1385,135 @@ export default function Tasks() {
           </div>
         )}
       </div>
+
+      {/* Read-only Task Details Modal */}
+      {showDetailsModal && detailsTask && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm"
+          onClick={closeDetailsModal}
+        >
+          <div
+            className="my-auto w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                  <ClipboardList size={22} />
+                </div>
+                <div>
+                  <h2 className="text-lg font-extrabold text-slate-800">
+                    Task Details
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    View complete task information
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={closeDetailsModal}
+                aria-label="Close task details"
+                className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="space-y-5 p-6">
+              <div>
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-red-100 px-3 py-1.5 text-xs font-bold text-red-700">
+                    <span className="mr-1">●</span>
+                    OVERDUE
+                  </span>
+
+                  <span
+                    className={`rounded-full px-3 py-1.5 text-xs font-bold ${
+                      statusStyles[detailsTask.status] ||
+                      "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    {formatStatusLabel(detailsTask.status)}
+                  </span>
+
+                  <span
+                    className={`rounded-full px-3 py-1.5 text-xs font-bold ${
+                      priorityStyles[detailsTask.priority] ||
+                      "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    {detailsTask.priority || "NORMAL"} PRIORITY
+                  </span>
+                </div>
+
+                <h3 className="break-words text-xl font-extrabold text-slate-800">
+                  {detailsTask.title || "Untitled Task"}
+                </h3>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-400">
+                  Description
+                </p>
+                <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">
+                  {detailsTask.description || "No description provided."}
+                </p>
+              </div>
+
+              <div className="flex items-start gap-3 rounded-xl border border-slate-100 p-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+                  <FolderKanban size={19} />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-slate-400">Project</p>
+                  <p className="mt-1 text-sm font-bold text-slate-800">
+                    {detailsTask.projectName || "No project assigned"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 rounded-xl border border-slate-100 p-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
+                  <User size={19} />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-slate-400">Assigned To</p>
+                  <p className="mt-1 text-sm font-bold text-slate-800">
+                    {detailsTask.assignedToUserName || "Unassigned"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 rounded-xl border border-red-100 bg-red-50/50 p-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-100 text-red-600">
+                  <CalendarDays size={19} />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-red-500">Due Date</p>
+                  <p className="mt-1 text-sm font-bold text-red-700">
+                    {formatDate(detailsTask.dueDate)}
+                  </p>
+                  <p className="mt-1 text-xs text-red-500">
+                    This task has passed its due date.
+                  </p>
+                </div>
+              </div>
+
+              <div className="border-t border-slate-100 pt-4">
+                <button
+                  type="button"
+                  onClick={closeDetailsModal}
+                  className="w-full rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-indigo-700"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Create / Edit Modal */}
       {showModal && (

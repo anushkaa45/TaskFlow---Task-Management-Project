@@ -1,4 +1,3 @@
-
 package com.taskflow.dto.response.dashboard;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -29,6 +28,9 @@ public class AdminDashboardResponseDTO {
     @Schema(description = "Total number of high-priority tasks", example = "20")
     private long highPriorityTasks;
 
+    @Schema(description = "Total number of overdue incomplete tasks", example = "10")
+    private long overdueTasks;
+
     public AdminDashboardResponseDTO() {
     }
 
@@ -39,7 +41,8 @@ public class AdminDashboardResponseDTO {
             long completedTasks,
             long pendingTasks,
             long inProgressTasks,
-            long highPriorityTasks) {
+            long highPriorityTasks,
+            long overdueTasks) {
 
         this.totalUsers = totalUsers;
         this.totalProjects = totalProjects;
@@ -48,6 +51,7 @@ public class AdminDashboardResponseDTO {
         this.pendingTasks = pendingTasks;
         this.inProgressTasks = inProgressTasks;
         this.highPriorityTasks = highPriorityTasks;
+        this.overdueTasks = overdueTasks;
     }
 
     public long getTotalUsers() {
@@ -76,5 +80,9 @@ public class AdminDashboardResponseDTO {
 
     public long getHighPriorityTasks() {
         return highPriorityTasks;
+    }
+
+    public long getOverdueTasks() {
+        return overdueTasks;
     }
 }

@@ -64,6 +64,13 @@ public class DashboardService {
         long highPriorityTasks =
                 taskRepository.countByPriority(TaskPriority.HIGH);
 
+        // Count all overdue tasks across the system
+        long overdueTasks =
+                taskRepository.countByDueDateBeforeAndStatusNot(
+                        LocalDate.now(),
+                        TaskStatus.COMPLETED
+                );
+
         return new AdminDashboardResponseDTO(
                 totalUsers,
                 totalProjects,
@@ -71,10 +78,10 @@ public class DashboardService {
                 completedTasks,
                 pendingTasks,
                 inProgressTasks,
-                highPriorityTasks
+                highPriorityTasks,
+                overdueTasks
         );
     }
-
 
     // ================= PROJECT MANAGER DASHBOARD =================
 
@@ -129,7 +136,6 @@ public class DashboardService {
                 memberPerformance
         );
     }
-
 
     // ================= PROJECT-WISE STATISTICS =================
 
@@ -191,7 +197,6 @@ public class DashboardService {
 
         return statistics;
     }
-
 
     // ================= TEAM MEMBER PERFORMANCE =================
 
@@ -257,7 +262,6 @@ public class DashboardService {
 
         return performanceList;
     }
-
 
     // ================= MEMBER DASHBOARD =================
 
