@@ -1,4 +1,3 @@
-
 package com.taskflow.service;
 
 import com.taskflow.dto.response.ActivityLogResponseDTO;
@@ -6,7 +5,9 @@ import com.taskflow.entity.ActivityLog;
 import com.taskflow.entity.Project;
 import com.taskflow.entity.Task;
 import com.taskflow.entity.User;
+
 import com.taskflow.exception.ResourceNotFoundException;
+
 import com.taskflow.repository.ActivityLogRepository;
 import com.taskflow.repository.ProjectRepository;
 import com.taskflow.repository.ProjectMemberRepository;
@@ -52,6 +53,7 @@ public class ActivityLogService {
         User currentUser = authenticatedUserService.getCurrentUser();
 
         ActivityLog activityLog = new ActivityLog();
+
         activityLog.setAction(action);
         activityLog.setDescription(description);
         activityLog.setPerformedBy(currentUser);
@@ -68,7 +70,9 @@ public class ActivityLogService {
         String role = authenticatedUserService.getCurrentUserRole();
         Long userId = authenticatedUserService.getCurrentUserId();
 
+        // ADMIN can view all activities
         if ("ADMIN".equals(role)) {
+
             return activityLogRepository
                     .findAllByOrderByCreatedAtDesc()
                     .stream()
@@ -76,7 +80,9 @@ public class ActivityLogService {
                     .toList();
         }
 
+        // PROJECT_MANAGER can view activities in their own projects
         if ("PROJECT_MANAGER".equals(role)) {
+
             List<Long> projectIds = projectRepository
                     .findByCreatedBy_Id(userId)
                     .stream()
@@ -87,25 +93,93 @@ public class ActivityLogService {
                     .findAllByOrderByCreatedAtDesc()
                     .stream()
                     .filter(log -> log.getProject() != null
-                            && projectIds.contains(log.getProject().getId()))
+                            && projectIds.contains(
+                            log.getProject().getId()
+                    ))
                     .map(this::mapToResponse)
                     .toList();
         }
 
+        // MEMBER can view activities in their projects
         if ("MEMBER".equals(role)) {
+
             return activityLogRepository
                     .findAllByOrderByCreatedAtDesc()
                     .stream()
                     .filter(log -> log.getProject() != null
                             && projectMemberRepository
                             .existsByProject_IdAndUser_Id(
-                                    log.getProject().getId(), userId))
+                                    log.getProject().getId(),
+                                    userId
+                            ))
                     .map(this::mapToResponse)
                     .toList();
         }
 
         throw new AccessDeniedException(
-                "You are not allowed to view activity logs");
+                "You are not allowed to view activity logs"
+        );
+    }
+
+    // Get activities for a particular user
+    @Transactional(readOnly = true)
+    public List<ActivityLogResponseDTO> getUserActivities(
+            Long targetUserId) {
+
+        String role = authenticatedUserService.getCurrentUserRole();
+        Long currentUserId =
+                authenticatedUserService.getCurrentUserId();
+
+        // Fetch activities performed by the selected user
+        List<ActivityLog> activities =
+                activityLogRepository
+                        .findByPerformedBy_IdOrderByCreatedAtDesc(
+                                targetUserId
+                        );
+
+        // ADMIN can view all activities performed by any user
+        if ("ADMIN".equals(role)) {
+
+            return activities.stream()
+                    .map(this::mapToResponse)
+                    .toList();
+        }
+
+        // PROJECT_MANAGER can view activities in their own projects
+        if ("PROJECT_MANAGER".equals(role)) {
+
+            List<Long> projectIds = projectRepository
+                    .findByCreatedBy_Id(currentUserId)
+                    .stream()
+                    .map(Project::getId)
+                    .toList();
+
+            return activities.stream()
+                    .filter(log -> log.getProject() != null
+                            && projectIds.contains(
+                            log.getProject().getId()
+                    ))
+                    .map(this::mapToResponse)
+                    .toList();
+        }
+
+        // MEMBER can view activities in projects they belong to
+        if ("MEMBER".equals(role)) {
+
+            return activities.stream()
+                    .filter(log -> log.getProject() != null
+                            && projectMemberRepository
+                            .existsByProject_IdAndUser_Id(
+                                    log.getProject().getId(),
+                                    currentUserId
+                            ))
+                    .map(this::mapToResponse)
+                    .toList();
+        }
+
+        throw new AccessDeniedException(
+                "You are not allowed to view user activities"
+        );
     }
 
     // Get activities for a particular project
@@ -116,7 +190,8 @@ public class ActivityLogService {
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
-                                "Project not found with id: " + projectId));
+                                "Project not found with id: " + projectId
+                        ));
 
         checkProjectViewAccess(project);
 
@@ -135,7 +210,8 @@ public class ActivityLogService {
         Task task = taskRepository.findById(taskId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
-                                "Task not found with id: " + taskId));
+                                "Task not found with id: " + taskId
+                        ));
 
         // Check whether the current user can view the task's project
         checkProjectViewAccess(task.getProject());
@@ -153,23 +229,30 @@ public class ActivityLogService {
         String role = authenticatedUserService.getCurrentUserRole();
         Long userId = authenticatedUserService.getCurrentUserId();
 
+        // ADMIN can view all projects
         if ("ADMIN".equals(role)) {
             return;
         }
 
+        // PROJECT_MANAGER can view their own projects
         if ("PROJECT_MANAGER".equals(role)
                 && project.getCreatedBy().getId().equals(userId)) {
             return;
         }
 
+        // MEMBER can view projects they belong to
         if ("MEMBER".equals(role)
-                && projectMemberRepository.existsByProject_IdAndUser_Id(
-                project.getId(), userId)) {
+                && projectMemberRepository
+                .existsByProject_IdAndUser_Id(
+                        project.getId(),
+                        userId
+                )) {
             return;
         }
 
         throw new AccessDeniedException(
-                "You are not allowed to view this project's activities");
+                "You are not allowed to view this project's activities"
+        );
     }
 
     // Convert ActivityLog entity into response DTO
@@ -182,14 +265,19 @@ public class ActivityLogService {
                 activityLog.getAction(),
                 activityLog.getPerformedBy().getName(),
                 activityLog.getPerformedBy().getId(),
+
                 activityLog.getProject() != null
                         ? activityLog.getProject().getId() : null,
+
                 activityLog.getProject() != null
                         ? activityLog.getProject().getName() : null,
+
                 activityLog.getTask() != null
                         ? activityLog.getTask().getId() : null,
+
                 activityLog.getTask() != null
                         ? activityLog.getTask().getTitle() : null,
+
                 activityLog.getCreatedAt()
         );
     }

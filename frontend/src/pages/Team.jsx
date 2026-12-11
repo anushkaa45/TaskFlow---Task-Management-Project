@@ -20,6 +20,11 @@ import {
   X,
   CalendarDays,
   Hash,
+  Activity,
+  Clock3,
+  RotateCw,
+  FolderOpen,
+  ListTodo,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
@@ -27,9 +32,10 @@ import { useAuth } from "../context/AuthContext";
 import userService from "../services/userService";
 import projectService from "../services/projectService";
 import projectMemberService from "../services/projectMemberService";
+import activityLogService from "../services/activityLogService";
 
 const roleStyles = {
-  ADMIN: "bg-violet-100 text-violet-700",
+  ADMIN: "bg-blue-100 text-blue-700",
   PROJECT_MANAGER: "bg-blue-100 text-blue-700",
   MEMBER: "bg-indigo-100 text-indigo-700",
 };
@@ -86,6 +92,67 @@ export default function Team() {
 
   // Selected member for profile popup
   const [selectedMember, setSelectedMember] = useState(null);
+
+  // Member activity timeline state
+  const [activityMember, setActivityMember] = useState(null);
+  const [activities, setActivities] = useState([]);
+  const [activityLoading, setActivityLoading] = useState(false);
+  const [activityRefreshing, setActivityRefreshing] = useState(false);
+  const [activityError, setActivityError] = useState("");
+
+  // Load activity records for the selected member.
+  const fetchMemberActivities = useCallback(
+    async (memberId, showRefresh = false) => {
+      if (!memberId) return;
+      try {
+        if (showRefresh) setActivityRefreshing(true);
+        else setActivityLoading(true);
+        setActivityError("");
+        const response = await activityLogService.getUserActivities(memberId);
+        setActivities(Array.isArray(response) ? response : []);
+      } catch (err) {
+        console.error("Member activity loading failed:", err);
+        setActivities([]);
+        setActivityError(
+          err.response?.data?.message ||
+            "Unable to load this member's activity. Please try again."
+        );
+      } finally {
+        setActivityLoading(false);
+        setActivityRefreshing(false);
+      }
+    },
+    []
+  );
+
+  const openMemberActivity = (member) => {
+    setSelectedMember(null);
+    setActivityMember(member);
+    setActivities([]);
+    setActivityError("");
+    fetchMemberActivities(member.id);
+  };
+
+  const closeMemberActivity = useCallback(() => {
+    setActivityMember(null);
+    setActivities([]);
+    setActivityError("");
+    setActivityLoading(false);
+    setActivityRefreshing(false);
+  }, []);
+
+  const formatActivityDate = (date) => {
+    if (!date) return "Date not available";
+    const parsedDate = new Date(date);
+    if (Number.isNaN(parsedDate.getTime())) return "Date not available";
+    return parsedDate.toLocaleString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
 
   // Expand or collapse projects
   const toggleProjects = (memberId) => {
@@ -188,6 +255,16 @@ export default function Team() {
       window.removeEventListener("keydown", handleEscape);
     };
   }, [selectedMember]);
+
+  // Close the activity timeline using Escape.
+  useEffect(() => {
+    if (!activityMember) return;
+    const handleEscape = (event) => {
+      if (event.key === "Escape") closeMemberActivity();
+    };
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [activityMember, closeMemberActivity]);
 
   // Fetch team members
   const fetchTeam = useCallback(
@@ -483,7 +560,7 @@ export default function Team() {
               </h2>
             </div>
 
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-violet-100 text-violet-600">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
               <ShieldCheck size={24} />
             </div>
           </div>
@@ -633,7 +710,7 @@ export default function Team() {
                 {/* Member Details */}
                 <div className="flex items-center gap-4">
 
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-lg font-extrabold text-white shadow-sm">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-indigo-500 to-blue-600 text-lg font-extrabold text-white shadow-sm">
 
                     {photoUrl ? (
                       <img
@@ -731,15 +808,23 @@ export default function Team() {
 
                 </div>
 
-                {/* View Profile */}
-                <div className="mt-5 border-t border-slate-100 pt-4">
+                {/* Member actions */}
+                <div className="mt-5 grid grid-cols-1 gap-2 border-t border-slate-100 pt-4 sm:grid-cols-2">
                   <button
                     type="button"
                     onClick={() => setSelectedMember(member)}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 px-4 py-2.5 text-sm font-semibold text-indigo-600 transition hover:bg-indigo-50"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 px-3 py-2.5 text-sm font-semibold text-indigo-600 transition hover:bg-indigo-50"
                   >
                     <Eye size={17} />
                     View Profile
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openMemberActivity(member)}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 px-3 py-2.5 text-sm font-semibold text-blue-700 transition hover:bg-blue-50"
+                  >
+                    <Activity size={17} />
+                    View Activity
                   </button>
                 </div>
 
@@ -798,7 +883,7 @@ export default function Team() {
               {/* Profile Identity */}
               <div className="border-b border-slate-100 p-6 text-center">
 
-                <div className="mx-auto flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-2xl font-extrabold text-white shadow-lg">
+                <div className="mx-auto flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-indigo-500 to-blue-600 text-2xl font-extrabold text-white shadow-lg">
 
                   {memberPhotoUrls[
                     String(selectedMember.id)
@@ -926,7 +1011,15 @@ export default function Team() {
             </div>
 
             {/* Fixed Modal Footer */}
-            <div className="shrink-0 border-t border-slate-100 bg-slate-50 p-4">
+            <div className="shrink-0 space-y-2 border-t border-slate-100 bg-slate-50 p-4">
+              <button
+                type="button"
+                onClick={() => openMemberActivity(selectedMember)}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white px-5 py-3 text-sm font-semibold text-blue-700 transition hover:bg-blue-50"
+              >
+                <Activity size={17} />
+                View Member Activity
+              </button>
               <button
                 type="button"
                 onClick={() => setSelectedMember(null)}
@@ -936,6 +1029,157 @@ export default function Team() {
               </button>
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {/* Responsive Member Activity Timeline Modal */}
+      {activityMember && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-3 backdrop-blur-sm sm:p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeMemberActivity();
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="member-activity-title"
+            className="my-auto flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+          >
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 p-4 sm:p-6">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
+                  <Activity size={22} />
+                </div>
+                <div className="min-w-0">
+                  <h2 id="member-activity-title" className="truncate text-lg font-extrabold text-slate-800 sm:text-xl">
+                    Member Activity
+                  </h2>
+                  <p className="mt-1 truncate text-sm text-slate-500">
+                    {activityMember.name || "Unknown User"} · Recent actions
+                  </p>
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => fetchMemberActivities(activityMember.id, true)}
+                  disabled={activityLoading || activityRefreshing}
+                  aria-label="Refresh member activity"
+                  title="Refresh activity"
+                  className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {activityRefreshing ? <Loader2 size={19} className="animate-spin" /> : <RotateCw size={19} />}
+                </button>
+                <button
+                  type="button"
+                  onClick={closeMemberActivity}
+                  aria-label="Close activity timeline"
+                  className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X size={21} />
+                </button>
+              </div>
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
+              {activityLoading ? (
+                <div className="flex min-h-[220px] flex-col items-center justify-center gap-3 text-center">
+                  <Loader2 size={30} className="animate-spin text-blue-600" />
+                  <p className="text-sm font-medium text-slate-500">Loading member activity...</p>
+                </div>
+              ) : activityError ? (
+                <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-center">
+                  <p className="text-sm text-red-700">{activityError}</p>
+                  <button
+                    type="button"
+                    onClick={() => fetchMemberActivities(activityMember.id)}
+                    className="mt-3 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
+                  >
+                    Try Again
+                  </button>
+                </div>
+              ) : activities.length === 0 ? (
+                <div className="flex min-h-[220px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 px-5 py-10 text-center">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+                    <Clock3 size={26} />
+                  </div>
+                  <h3 className="mt-4 font-bold text-slate-700">No activity yet</h3>
+                  <p className="mt-1 max-w-sm text-sm text-slate-500">
+                    Activities performed by this member will appear here.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => fetchMemberActivities(activityMember.id, true)}
+                    disabled={activityRefreshing}
+                    className="mt-4 inline-flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    <RotateCw size={15} /> Refresh
+                  </button>
+                </div>
+              ) : (
+                <div>
+                  <div className="mb-5 flex items-center justify-between gap-3">
+                    <p className="text-sm font-semibold text-slate-700">Activity history</p>
+                    <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
+                      {activities.length} {activities.length === 1 ? "record" : "records"}
+                    </span>
+                  </div>
+                  <div className="relative space-y-5 before:absolute before:bottom-3 before:left-[15px] before:top-3 before:w-px before:bg-slate-200">
+                    {activities.map((activity, index) => (
+                      <article key={activity.id ?? `${activity.createdAt}-${index}`} className="relative pl-10">
+                        <span className="absolute left-[8px] top-1 h-4 w-4 rounded-full border-2 border-blue-500 bg-white ring-4 ring-white" />
+                        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="inline-flex max-w-full items-center rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-blue-700">
+                              {String(activity.action || "ACTIVITY").replaceAll("_", " ")}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
+                              <Clock3 size={13} /> {formatActivityDate(activity.createdAt)}
+                            </span>
+                          </div>
+                          <p className="mt-3 break-words text-sm font-medium leading-6 text-slate-800">
+                            {activity.description || "No description available."}
+                          </p>
+                          <div className="mt-3 grid gap-2 border-t border-slate-100 pt-3 sm:grid-cols-2">
+                            <div className="flex min-w-0 items-start gap-2 text-xs text-slate-500">
+                              <FolderOpen size={15} className="mt-0.5 shrink-0 text-indigo-500" />
+                              <span className="min-w-0 break-words">
+                                <span className="font-semibold text-slate-600">Project: </span>
+                                {activity.projectName || "Not associated"}
+                              </span>
+                            </div>
+                            <div className="flex min-w-0 items-start gap-2 text-xs text-slate-500">
+                              <ListTodo size={15} className="mt-0.5 shrink-0 text-indigo-500" />
+                              <span className="min-w-0 break-words">
+                                <span className="font-semibold text-slate-600">Task: </span>
+                                {activity.taskTitle || "Not associated"}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-100 bg-slate-50 px-4 py-3 sm:px-6">
+              <p className="text-xs text-slate-500">
+                {activities.length > 0
+                  ? `${activities.length} activity record${activities.length === 1 ? "" : "s"}`
+                  : "Member activity"}
+              </p>
+              <button
+                type="button"
+                onClick={closeMemberActivity}
+                className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}
