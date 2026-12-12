@@ -42,7 +42,9 @@ export default function Login() {
       const data = await authService.login(formData);
 
       if (!data.token) {
-        throw new Error("JWT token was not received from the server.");
+        throw new Error(
+          "JWT token was not received from the server."
+        );
       }
 
       // Store JWT
@@ -52,11 +54,13 @@ export default function Login() {
       const user = await refreshUser();
 
       if (!user) {
-        throw new Error("Unable to load your user profile.");
+        throw new Error(
+          "Unable to load your user profile."
+        );
       }
 
-      // Redirect after successful authentication
-      navigate("/", { replace: true });
+      // Redirect to role-based dashboard
+      navigate("/dashboard", { replace: true });
 
     } catch (err) {
       setError(

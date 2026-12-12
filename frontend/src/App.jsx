@@ -1,9 +1,11 @@
+
 import { Navigate, Routes, Route } from "react-router-dom";
 
 import DashboardLayout from "./layouts/DashboardLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { useAuth } from "./context/AuthContext";
 
+import LandingPage from "./pages/LandingPage";
 import AdminDashboard from "./pages/AdminDashboard";
 import ManagerDashboard from "./pages/ManagerDashboard";
 import MemberDashboard from "./pages/MemberDashboard";
@@ -32,16 +34,24 @@ function App() {
 
   return (
     <Routes>
+      {/* Public landing page */}
+      <Route path="/" element={<LandingPage />} />
+
+      {/* Login */}
       <Route
         path="/login"
-        element={user ? <Navigate to="/" replace /> : <Login />}
+        element={
+          user ? <Navigate to="/dashboard" replace /> : <Login />
+        }
       />
 
+      {/* Google OAuth callback */}
       <Route
         path="/oauth/callback"
         element={<OAuthCallback />}
       />
 
+      {/* Protected application */}
       <Route
         path="/*"
         element={
@@ -49,7 +59,11 @@ function App() {
             {dashboard ? (
               <DashboardLayout>
                 <Routes>
-                  <Route path="/" element={dashboard} />
+                  <Route
+                    path="/dashboard"
+                    element={dashboard}
+                  />
+
                   <Route path="/projects" element={<Projects />} />
                   <Route path="/tasks" element={<Tasks />} />
                   <Route path="/team" element={<Team />} />
@@ -57,7 +71,11 @@ function App() {
                   <Route path="/activity-logs" element={<ActivityLogs />} />
                   <Route path="/calendar" element={<Calendar />} />
                   <Route path="/settings" element={<SettingsPage />} />
-                  <Route path="*" element={<Navigate to="/" replace />} />
+
+                  <Route
+                    path="*"
+                    element={<Navigate to="/dashboard" replace />}
+                  />
                 </Routes>
               </DashboardLayout>
             ) : (

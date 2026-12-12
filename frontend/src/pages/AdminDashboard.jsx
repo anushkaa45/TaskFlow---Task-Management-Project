@@ -456,7 +456,7 @@ export default function AdminDashboard() {
             </div>
           ) : (
             <div
-              className="max-h-[330px] space-y-3 overflow-y-auto overscroll-contain pr-2"
+              className="max-h-[330px] space-y-3 overflow-y-auto pr-2"
               style={{
                 scrollbarWidth: "thin",
                 scrollbarColor: "rgba(148, 163, 184, 0.28) transparent",
@@ -678,7 +678,7 @@ export default function AdminDashboard() {
             </button>
           </div>
         ) : (
-          <div className="max-h-[360px] space-y-2.5 overflow-y-auto overscroll-contain pr-2" style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(148, 163, 184, 0.35) transparent" }}>
+          <div className="max-h-[360px] space-y-2.5 overflow-y-auto pr-2" style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(148, 163, 184, 0.35) transparent" }}>
             {projects.map((project) => (
               <div
                 key={project.id}
@@ -784,7 +784,7 @@ export default function AdminDashboard() {
             </button>
           </div>
         ) : (
-          <div className="max-h-[460px] space-y-2.5 overflow-y-auto overscroll-contain pr-2" style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(148, 163, 184, 0.35) transparent" }}>
+          <div className="max-h-[460px] space-y-2.5 overflow-y-auto pr-2" style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(148, 163, 184, 0.35) transparent" }}>
             {recentTasks.map((task) => (
               <div
                 key={task.id}
@@ -917,7 +917,7 @@ export default function AdminDashboard() {
             </p>
           </div>
         ) : (
-          <div className="ml-3 max-h-[520px] flex-1 space-y-5 overflow-y-auto overscroll-contain border-l-2 border-blue-100 pl-6 pr-3 sm:ml-4 sm:pl-7" style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(148, 163, 184, 0.35) transparent" }}>
+          <div className="ml-3 max-h-[520px] flex-1 space-y-5 overflow-y-auto border-l-2 border-blue-100 pl-6 pr-3 sm:ml-4 sm:pl-7" style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(148, 163, 184, 0.35) transparent" }}>
             {recentActivities.map((item) => {
               const action = (item.action || "ACTIVITY").replaceAll("_", " ");
               const actionKey = (item.action || "").toUpperCase();
