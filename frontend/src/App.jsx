@@ -32,21 +32,16 @@ function App() {
 
   return (
     <Routes>
-      {/* Login page */}
       <Route
         path="/login"
-        element={
-          user ? <Navigate to="/" replace /> : <Login />
-        }
+        element={user ? <Navigate to="/" replace /> : <Login />}
       />
 
-      {/* Google OAuth callback */}
       <Route
         path="/oauth/callback"
         element={<OAuthCallback />}
       />
 
-      {/* Protected application routes */}
       <Route
         path="/*"
         element={
@@ -54,61 +49,15 @@ function App() {
             {dashboard ? (
               <DashboardLayout>
                 <Routes>
-
-                  {/* Dashboard */}
-                  <Route
-                    path="/"
-                    element={dashboard}
-                  />
-
-                  {/* Projects */}
-                  <Route
-                    path="/projects"
-                    element={<Projects />}
-                  />
-
-                  {/* Tasks */}
-                  <Route
-                    path="/tasks"
-                    element={<Tasks />}
-                  />
-
-                  {/* Team */}
-                  <Route
-                    path="/team"
-                    element={<Team />}
-                  />
-
-                  {/* Notifications */}
-                  <Route
-                    path="/notifications"
-                    element={<Notifications />}
-                  />
-
-                  {/* Activity Logs */}
-                  <Route
-                    path="/activity-logs"
-                    element={<ActivityLogs />}
-                  />
-
-                  {/* Calendar */}
-                  <Route
-                    path="/calendar"
-                    element={<Calendar />}
-                  />
-
-                  {/* Settings */}
-                  <Route
-                    path="/settings"
-                    element={<SettingsPage />}
-                  />
-
-                  {/* Unknown routes */}
-                  <Route
-                    path="*"
-                    element={<Navigate to="/" replace />}
-                  />
-
+                  <Route path="/" element={dashboard} />
+                  <Route path="/projects" element={<Projects />} />
+                  <Route path="/tasks" element={<Tasks />} />
+                  <Route path="/team" element={<Team />} />
+                  <Route path="/notifications" element={<Notifications />} />
+                  <Route path="/activity-logs" element={<ActivityLogs />} />
+                  <Route path="/calendar" element={<Calendar />} />
+                  <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
               </DashboardLayout>
             ) : (

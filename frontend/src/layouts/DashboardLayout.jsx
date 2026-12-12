@@ -12,13 +12,13 @@ import {
   CheckSquare,
   Users,
   CalendarDays,
+  Activity,
   Settings,
   LogOut,
   Menu,
   Bell,
   Search,
   ChevronDown,
-  Sparkles,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
@@ -34,6 +34,7 @@ const navigation = [
   { name: "My Tasks", path: "/tasks", icon: CheckSquare },
   { name: "Team", path: "/team", icon: Users },
   { name: "Calendar", path: "/calendar", icon: CalendarDays },
+  { name: "Activity Log", path: "/activity-logs", icon: Activity },
 ];
 
 export default function DashboardLayout({ children }) {
@@ -358,9 +359,16 @@ export default function DashboardLayout({ children }) {
 
       {/* Mobile Header */}
       <div className="flex items-center justify-between bg-slate-950 px-5 py-4 text-white md:hidden">
-        <h1 className="text-2xl font-extrabold tracking-tight">
-          Task<span className="text-indigo-400">Flow</span>
-        </h1>
+        <div className="flex items-center gap-2">
+          <img
+            src="/taskflow-logo-mark.png"
+            alt="TaskFlow logo"
+            className="h-9 w-9 object-contain"
+          />
+          <h1 className="text-2xl font-extrabold tracking-tight">
+            Task<span className="text-blue-400">Flow</span>
+          </h1>
+        </div>
 
         <button
           type="button"
@@ -378,9 +386,14 @@ export default function DashboardLayout({ children }) {
         } w-full flex-col bg-slate-950 text-white md:fixed md:inset-y-0 md:flex md:w-64`}
       >
         {/* Logo */}
-        <div className="hidden items-center px-6 py-7 md:flex">
+        <div className="hidden items-center gap-3 px-5 py-6 md:flex">
+          <img
+            src="/taskflow-logo-mark.png"
+            alt="TaskFlow logo"
+            className="h-11 w-11 shrink-0 object-contain"
+          />
           <h1 className="text-2xl font-extrabold tracking-tight">
-            Task<span className="text-indigo-400">Flow</span>
+            Task<span className="text-blue-400">Flow</span>
           </h1>
         </div>
 
@@ -404,7 +417,7 @@ export default function DashboardLayout({ children }) {
                 className={({ isActive }) =>
                   `group flex items-center gap-3 rounded-xl px-4 py-3 text-sm transition-all duration-200 ${
                     isActive
-                      ? "bg-gradient-to-r from-indigo-600 to-violet-600 font-semibold text-white shadow-lg shadow-indigo-950/30"
+                      ? "bg-gradient-to-r from-blue-600 to-sky-500 font-semibold text-white shadow-lg shadow-blue-950/30"
                       : "text-slate-400 hover:bg-white/10 hover:text-white"
                   }`
                 }
@@ -859,32 +872,31 @@ export default function DashboardLayout({ children }) {
         >
           {/* Welcome Banner - Dashboard Only */}
           {location.pathname === "/" && (
-            <div className="relative mb-10 overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-700 via-indigo-600 to-violet-600 p-7 text-white shadow-xl shadow-indigo-200/60 md:p-10">
+            <div className="relative mb-10 overflow-hidden rounded-3xl bg-gradient-to-r from-[#EAF4FF] via-[#DCEEFF] to-[#B9DEFF] p-7 text-slate-900 shadow-xl shadow-blue-100/70 md:p-10">
 
               <div className="pointer-events-none absolute -right-12 -top-20 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
 
-              <div className="pointer-events-none absolute -bottom-24 right-1/3 h-56 w-56 rounded-full bg-violet-300/20 blur-3xl" />
+              <div className="pointer-events-none absolute -bottom-24 right-1/3 h-56 w-56 rounded-full bg-blue-300/30 blur-3xl" />
 
               <div className="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
                 <div>
-                  <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-indigo-50 backdrop-blur-md">
-                    <Sparkles size={14} />
-                    Your Workspace
-                  </div>
-
-                  <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl lg:text-5xl">
-                    Welcome, {firstName}! 👋
+<h1 className="text-3xl font-extrabold tracking-tight text-slate-950 md:text-4xl lg:text-5xl">
+                    Welcome, {firstName}!
                   </h1>
 
-                  <p className="mt-4 max-w-xl text-sm leading-7 text-indigo-100 md:text-base">
+                  <p className="mt-3 max-w-xl text-sm leading-7 text-slate-600 md:text-base">
                     Ready to make today productive? Manage your
                     projects, organize your tasks and keep your
                     team moving forward.
                   </p>
                 </div>
 
-                <div className="hidden h-32 w-32 shrink-0 items-center justify-center rounded-3xl border border-white/20 bg-white/10 text-6xl shadow-lg backdrop-blur-md md:flex">
-                  🚀
+                <div className="hidden h-28 w-28 shrink-0 items-center justify-center rounded-3xl border border-blue-200/70 bg-white/50 shadow-sm backdrop-blur-md md:flex">
+                  <img
+                    src="/taskflow-logo-mark.png"
+                    alt=""
+                    className="h-20 w-20 object-contain"
+                  />
                 </div>
               </div>
             </div>

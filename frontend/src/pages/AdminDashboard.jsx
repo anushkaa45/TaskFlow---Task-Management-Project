@@ -14,12 +14,29 @@ import {
   ListTodo,
   User,
   Flag,
+  RefreshCw,
+  Loader2,
 } from "lucide-react";
 
 import { useNavigate } from "react-router-dom";
 import dashboardService from "../services/dashboardService";
 import projectService from "../services/projectService";
 import taskService from "../services/taskService";
+import activityLogService from "../services/activityLogService";
+
+// Supports both plain arrays and common paginated/wrapped API responses.
+const getArrayPayload = (payload, keys = []) => {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.data)) return payload.data;
+  if (Array.isArray(payload?.content)) return payload.content;
+
+  for (const key of keys) {
+    if (Array.isArray(payload?.[key])) return payload[key];
+    if (Array.isArray(payload?.data?.[key])) return payload.data[key];
+  }
+
+  return [];
+};
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -29,6 +46,10 @@ export default function AdminDashboard() {
   const [projects, setProjects] = useState([]);
   const [recentTasks, setRecentTasks] = useState([]);
   const [overdueTasks, setOverdueTasks] = useState([]);
+  const [recentActivities, setRecentActivities] = useState([]);
+  const [activitiesLoading, setActivitiesLoading] = useState(true);
+  const [activitiesRefreshing, setActivitiesRefreshing] = useState(false);
+  const [activitiesError, setActivitiesError] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [projectsLoading, setProjectsLoading] = useState(true);
@@ -41,7 +62,8 @@ export default function AdminDashboard() {
   // Fetch dashboard statistics
   const fetchDashboard = async () => {
     try {
-      const data = await dashboardService.getAdminDashboard();
+      const response = await dashboardService.getAdminDashboard();
+      const data = response?.data ?? response?.dashboard ?? response;
       setDashboardData(data);
     } catch (err) {
       setError(
@@ -56,7 +78,8 @@ export default function AdminDashboard() {
   // Fetch recent projects
   const fetchProjects = async () => {
     try {
-      const data = await projectService.getAllProjects();
+      const response = await projectService.getAllProjects();
+      const data = getArrayPayload(response, ["projects"]);
 
       const recentProjects = [...data]
         .sort(
@@ -80,7 +103,8 @@ export default function AdminDashboard() {
   // Fetch recent and overdue tasks
   const fetchRecentTasks = async () => {
     try {
-      const data = await taskService.getAllTasks();
+      const response = await taskService.getAllTasks();
+      const data = getArrayPayload(response, ["tasks"]);
 
       const latestTasks = [...data]
         .sort(
@@ -123,11 +147,47 @@ export default function AdminDashboard() {
     }
   };
 
+  // Fetch the latest workspace activity (ADMIN can view all activity logs)
+  const fetchRecentActivities = async (isRefresh = false) => {
+    if (isRefresh) setActivitiesRefreshing(true);
+    else setActivitiesLoading(true);
+
+    setActivitiesError("");
+
+    try {
+      const response = await activityLogService.getAllActivities();
+      const activities = getArrayPayload(response, [
+        "activities",
+        "activityLogs",
+        "logs",
+      ]);
+
+      const latestActivities = [...activities]
+        .sort(
+          (a, b) =>
+            new Date(b.createdAt || 0).getTime() -
+            new Date(a.createdAt || 0).getTime()
+        )
+        .slice(0, 10);
+
+      setRecentActivities(latestActivities);
+    } catch (err) {
+      setActivitiesError(
+        err.response?.data?.message ||
+          "Unable to load workspace activity."
+      );
+    } finally {
+      setActivitiesLoading(false);
+      setActivitiesRefreshing(false);
+    }
+  };
+
   // Load dashboard data when component opens
   useEffect(() => {
     fetchDashboard();
     fetchProjects();
     fetchRecentTasks();
+    fetchRecentActivities();
   }, []);
 
   // Dashboard statistics cards
@@ -137,56 +197,71 @@ export default function AdminDashboard() {
       value: dashboardData?.totalProjects,
       description: "Projects in workspace",
       icon: FolderKanban,
-      color: "from-indigo-500 to-blue-600",
+      iconBg: "bg-blue-50",
+      iconColor: "text-blue-600",
+      onClick: () => navigate("/projects"),
     },
     {
       title: "Total Tasks",
       value: dashboardData?.totalTasks,
       description: "Tasks across all projects",
       icon: CheckSquare,
-      color: "from-violet-500 to-purple-600",
+      iconBg: "bg-sky-50",
+      iconColor: "text-sky-600",
+      onClick: () => navigate("/tasks"),
     },
     {
       title: "Total Users",
       value: dashboardData?.totalUsers,
       description: "Registered workspace users",
       icon: Users,
-      color: "from-cyan-500 to-blue-500",
+      iconBg: "bg-cyan-50",
+      iconColor: "text-cyan-700",
+      onClick: () => navigate("/team"),
     },
     {
       title: "Pending Tasks",
       value: dashboardData?.pendingTasks,
       description: "Tasks waiting to start",
       icon: Clock,
-      color: "from-orange-500 to-amber-500",
+      iconBg: "bg-amber-50",
+      iconColor: "text-amber-600",
+      onClick: () => navigate("/tasks?status=TODO"),
     },
     {
       title: "Completed Tasks",
       value: dashboardData?.completedTasks,
       description: "Successfully completed",
       icon: CheckCircle,
-      color: "from-emerald-500 to-green-600",
+      iconBg: "bg-emerald-50",
+      iconColor: "text-emerald-600",
+      onClick: () => navigate("/tasks?status=COMPLETED"),
     },
     {
       title: "In Progress",
       value: dashboardData?.inProgressTasks,
       description: "Currently being worked on",
       icon: Activity,
-      color: "from-sky-500 to-indigo-600",
+      iconBg: "bg-blue-50",
+      iconColor: "text-blue-600",
+      onClick: () => navigate("/tasks?status=IN_PROGRESS"),
     },
     {
       title: "High Priority",
       value: dashboardData?.highPriorityTasks,
       description: "High-priority tasks",
       icon: AlertTriangle,
-      color: "from-rose-500 to-pink-600",
+      iconBg: "bg-orange-50",
+      iconColor: "text-orange-600",
+      onClick: () => navigate("/tasks?priority=HIGH"),
     },
     {
       title: "Overdue Tasks",
       value: dashboardData?.overdueTasks,
       description: "Tasks past their due date",
       icon: AlertTriangle,
-      color: "from-red-500 to-rose-600",
+      iconBg: "bg-rose-50",
+      iconColor: "text-rose-600",
       onClick: () => navigate("/tasks?filter=overdue"),
     },
   ];
@@ -206,7 +281,7 @@ export default function AdminDashboard() {
     {
       label: "In Progress",
       value: dashboardData?.inProgressTasks || 0,
-      color: "bg-indigo-500",
+      color: "bg-blue-500",
     },
   ];
 
@@ -215,7 +290,7 @@ export default function AdminDashboard() {
   // Project status styles
   const projectStatusStyles = {
     PLANNING: "bg-blue-50 text-blue-700",
-    IN_PROGRESS: "bg-indigo-50 text-indigo-700",
+    IN_PROGRESS: "bg-indigo-50 text-blue-700",
     COMPLETED: "bg-emerald-50 text-emerald-700",
     ON_HOLD: "bg-orange-50 text-orange-700",
   };
@@ -223,7 +298,7 @@ export default function AdminDashboard() {
   // Task status styles
   const taskStatusStyles = {
     TODO: "bg-orange-50 text-orange-700",
-    IN_PROGRESS: "bg-indigo-50 text-indigo-700",
+    IN_PROGRESS: "bg-indigo-50 text-blue-700",
     COMPLETED: "bg-emerald-50 text-emerald-700",
   };
 
@@ -286,30 +361,30 @@ export default function AdminDashboard() {
                   stat.onClick();
                 }
               }}
-              className={`rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg ${
+              className={`group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-900/5 sm:p-6 ${
                 stat.onClick
-                  ? "cursor-pointer hover:border-red-300 focus:outline-none focus:ring-2 focus:ring-red-200"
+                  ? "cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-300"
                   : ""
               }`}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-start justify-between">
                 <div
-                  className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${stat.color} text-white shadow-md`}
+                  className={`flex h-12 w-12 items-center justify-center rounded-xl ${stat.iconBg} ${stat.iconColor} ring-1 ring-inset ring-black/[0.03]`}
                 >
-                  <Icon size={23} />
+                  <Icon size={22} strokeWidth={2.1} />
                 </div>
 
                 <ArrowUpRight
-                  size={20}
-                  className="text-slate-400"
+                  size={19}
+                  className="text-slate-300 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-blue-600"
                 />
               </div>
 
-              <p className="mt-5 text-sm font-medium text-slate-500">
+              <p className="mt-5 text-sm font-semibold text-slate-500">
                 {stat.title}
               </p>
 
-              <h3 className="mt-1 text-3xl font-extrabold text-slate-800">
+              <h3 className="mt-1 text-3xl font-bold tracking-tight text-slate-900">
                 {loading
                   ? "..."
                   : error
@@ -317,7 +392,7 @@ export default function AdminDashboard() {
                   : stat.value ?? 0}
               </h3>
 
-              <p className="mt-2 text-xs text-slate-400">
+              <p className="mt-2 text-xs font-medium text-slate-400">
                 {stat.description}
               </p>
             </div>
@@ -326,179 +401,231 @@ export default function AdminDashboard() {
       </div>
 
       {/* Overdue Tasks Section */}
-      <div className="rounded-2xl border border-red-200 bg-white p-6 shadow-sm">
-
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <AlertTriangle size={20} className="text-red-600" />
-
-              <h3 className="text-lg font-bold text-slate-800">
-                Overdue Tasks
-              </h3>
-
-              <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-700">
-                {dashboardData?.overdueTasks ?? overdueTasks.length}
-              </span>
+      <section className="overflow-hidden rounded-2xl border border-rose-200/70 bg-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-rose-100 bg-gradient-to-r from-rose-50/80 to-white px-6 py-5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-100 text-rose-600">
+              <AlertTriangle size={21} strokeWidth={2} />
             </div>
 
-            <p className="mt-1 text-sm text-slate-500">
-              Tasks that have passed their due date and are not completed
-            </p>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-lg font-bold tracking-tight text-slate-900">
+                  Overdue Tasks
+                </h3>
+                <span className="inline-flex min-w-7 items-center justify-center rounded-full bg-rose-100 px-2.5 py-1 text-xs font-bold tabular-nums text-rose-700">
+                  {dashboardData?.overdueTasks ?? overdueTasks.length}
+                </span>
+              </div>
+              <p className="mt-1 text-sm text-slate-500">
+                Tasks that have passed their due date and are not completed
+              </p>
+            </div>
           </div>
 
           <button
             onClick={() => navigate("/tasks?filter=overdue")}
-            className="flex items-center gap-2 rounded-xl bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-100"
+            className="inline-flex items-center gap-2 rounded-lg border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 shadow-sm transition hover:border-rose-300 hover:bg-rose-50 focus:outline-none focus:ring-2 focus:ring-rose-200"
           >
-            View All
+            View overdue tasks
             <ExternalLink size={15} />
           </button>
         </div>
 
-        {tasksLoading ? (
-          <p className="py-8 text-center text-sm text-slate-500">
-            Loading overdue tasks...
-          </p>
-        ) : tasksError ? (
-          <p className="rounded-xl bg-red-50 p-4 text-sm text-red-600">
-            {tasksError}
-          </p>
-        ) : overdueTasks.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 py-8 text-center">
-            <CheckCircle
-              size={34}
-              className="mx-auto text-emerald-500"
-            />
-
-            <p className="mt-3 font-semibold text-slate-700">
-              No overdue tasks
+        <div className="p-5 sm:p-6">
+          {tasksLoading ? (
+            <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-500">
+              <Loader2 size={17} className="animate-spin text-rose-500" />
+              Loading overdue tasks...
+            </div>
+          ) : tasksError ? (
+            <p className="rounded-xl border border-rose-100 bg-rose-50/70 p-4 text-sm text-rose-700">
+              {tasksError}
             </p>
+          ) : overdueTasks.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-emerald-200 bg-emerald-50/40 px-4 py-9 text-center">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                <CheckCircle size={25} />
+              </div>
+              <p className="mt-3 font-semibold text-slate-800">
+                You're all caught up
+              </p>
+              <p className="mt-1 text-sm text-slate-500">
+                There are no incomplete tasks past their due date.
+              </p>
+            </div>
+          ) : (
+            <div
+              className="max-h-[330px] space-y-3 overflow-y-auto overscroll-contain pr-2"
+              style={{
+                scrollbarWidth: "thin",
+                scrollbarColor: "rgba(148, 163, 184, 0.28) transparent",
+              }}
+            >
+              {overdueTasks.map((task) => (
+                <div
+                  key={task.id}
+                  className="group flex flex-col gap-4 rounded-xl border border-slate-200/80 bg-white p-4 transition hover:border-rose-200 hover:bg-rose-50/20 hover:shadow-sm sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex min-w-0 items-start gap-3">
+                    <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600 ring-1 ring-inset ring-rose-100">
+                      <AlertTriangle size={18} />
+                    </div>
 
-            <p className="mt-1 text-sm text-slate-500">
-              Great work! There are no pending tasks past their due date.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {overdueTasks.map((task) => (
-              <div
-                key={task.id}
-                className="flex flex-col gap-4 rounded-xl border border-red-100 bg-red-50/40 p-4 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="flex min-w-0 items-start gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600">
-                    <AlertTriangle size={20} />
-                  </div>
+                    <div className="min-w-0">
+                      <h4 className="truncate font-semibold text-slate-900">
+                        {task.title}
+                      </h4>
 
-                  <div className="min-w-0">
-                    <h4 className="font-bold text-slate-800">
-                      {task.title}
-                    </h4>
+                      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500">
+                        <span className="inline-flex items-center gap-1.5">
+                          <FolderKanban size={13} className="text-slate-400" />
+                          {task.projectName || "No project"}
+                        </span>
 
-                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-500">
-                      <span className="flex items-center gap-1">
-                        <FolderKanban size={13} />
-                        {task.projectName || "No project"}
-                      </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <User size={13} className="text-slate-400" />
+                          {task.assignedToUserName || "Unassigned"}
+                        </span>
 
-                      <span className="flex items-center gap-1">
-                        <User size={13} />
-                        {task.assignedToUserName || "Unassigned"}
-                      </span>
-
-                      <span className="flex items-center gap-1 text-red-600">
-                        <CalendarDays size={13} />
-                        Due: {formatDate(task.dueDate)}
-                      </span>
+                        <span className="inline-flex items-center gap-1.5 font-medium text-rose-600">
+                          <CalendarDays size={13} />
+                          Due {formatDate(task.dueDate)}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
-                  <span
-                    className={`rounded-full px-3 py-1.5 text-xs font-bold ${
-                      taskStatusStyles[task.status] ||
-                      "bg-slate-100 text-slate-600"
-                    }`}
-                  >
-                    {task.status?.replaceAll("_", " ") || "UNKNOWN"}
-                  </span>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2 pl-[52px] sm:pl-0">
+                    <span
+                      className={`rounded-md px-2.5 py-1.5 text-[11px] font-bold tracking-wide ${
+                        taskStatusStyles[task.status] ||
+                        "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {task.status?.replaceAll("_", " ") || "UNKNOWN"}
+                    </span>
 
-                  <span
-                    className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold ${
-                      priorityStyles[task.priority] ||
-                      "bg-slate-100 text-slate-600"
-                    }`}
-                  >
-                    <Flag size={12} />
-                    {task.priority || "NORMAL"}
-                  </span>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[11px] font-bold tracking-wide ${
+                        priorityStyles[task.priority] ||
+                        "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      <Flag size={11} />
+                      {task.priority || "NORMAL"}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* Task Completion Progress */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-6">
-          <h3 className="text-lg font-bold text-slate-800">
-            Task Completion Progress
-          </h3>
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 className="text-lg font-bold tracking-tight text-slate-900">
+              Task Completion Progress
+            </h3>
+            <p className="mt-1 text-sm text-slate-500">
+              Workspace task status at a glance
+            </p>
+          </div>
 
-          <p className="mt-1 text-sm text-slate-500">
-            Overview of task status across your workspace
-          </p>
+          <div className="rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-2.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-600">
+              Total tasks
+            </p>
+            <p className="mt-0.5 text-2xl font-bold tabular-nums text-slate-900">
+              {loading ? "..." : totalTasks}
+            </p>
+          </div>
         </div>
 
         {loading ? (
-          <p className="text-sm text-slate-500">
+          <div className="flex items-center gap-2 py-5 text-sm text-slate-500">
+            <Loader2 size={17} className="animate-spin text-blue-500" />
             Loading task progress...
-          </p>
+          </div>
         ) : error ? (
-          <p className="text-sm text-slate-500">
-            Task progress is unavailable.
+          <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-500">
+            Task progress is currently unavailable.
           </p>
         ) : (
-          taskProgress.map((item) => {
-            const percentage =
-              totalTasks > 0
-                ? (item.value / totalTasks) * 100
-                : 0;
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {taskProgress.map((item) => {
+              const percentage =
+                totalTasks > 0
+                  ? (item.value / totalTasks) * 100
+                  : 0;
 
-            return (
-              <div
-                key={item.label}
-                className="mb-6 last:mb-0"
-              >
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="text-sm font-semibold text-slate-700">
-                    {item.label}
-                  </span>
+              const progressTone = {
+                "Completed": {
+                  dot: "bg-emerald-500",
+                  track: "bg-emerald-500",
+                  surface: "bg-emerald-50/50",
+                  border: "border-emerald-100",
+                },
+                "Pending": {
+                  dot: "bg-amber-500",
+                  track: "bg-amber-500",
+                  surface: "bg-amber-50/50",
+                  border: "border-amber-100",
+                },
+                "In Progress": {
+                  dot: "bg-blue-500",
+                  track: "bg-blue-500",
+                  surface: "bg-blue-50/50",
+                  border: "border-blue-100",
+                },
+              }[item.label];
 
-                  <span className="text-sm font-bold text-slate-800">
-                    {item.value} ({percentage.toFixed(1)}%)
-                  </span>
+              return (
+                <div
+                  key={item.label}
+                  className={`rounded-xl border ${progressTone.border} ${progressTone.surface} p-4`}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700">
+                      <span className={`h-2.5 w-2.5 rounded-full ${progressTone.dot}`} />
+                      {item.label}
+                    </span>
+                    <span className="text-xs font-semibold tabular-nums text-slate-500">
+                      {percentage.toFixed(1)}%
+                    </span>
+                  </div>
+
+                  <div className="mt-3 flex items-baseline gap-2">
+                    <span className="text-2xl font-bold tracking-tight text-slate-900">
+                      {item.value}
+                    </span>
+                    <span className="text-xs text-slate-500">
+                      of {totalTasks} tasks
+                    </span>
+                  </div>
+
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-white ring-1 ring-inset ring-slate-200/70">
+                    <div
+                      className={`h-full rounded-full ${progressTone.track} transition-all duration-700`}
+                      style={{
+                        width: `${Math.min(percentage, 100)}%`,
+                      }}
+                    />
+                  </div>
                 </div>
-
-                <div className="h-3 overflow-hidden rounded-full bg-slate-100">
-                  <div
-                    className={`h-full rounded-full ${item.color} transition-all duration-700`}
-                    style={{
-                      width: `${Math.min(percentage, 100)}%`,
-                    }}
-                  />
-                </div>
-              </div>
-            );
-          })
+              );
+            })}
+          </div>
         )}
-      </div>
+      </section>
 
+      {/* Recent workspace panels */}
+      <div className="grid grid-cols-1 items-stretch gap-6 xl:grid-cols-3">
       {/* Recent Projects */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="flex h-[680px] min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:shadow-md">
 
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -513,7 +640,7 @@ export default function AdminDashboard() {
 
           <button
             onClick={() => navigate("/projects")}
-            className="flex items-center gap-2 rounded-xl bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-600 transition hover:bg-indigo-100"
+            className="flex items-center gap-2 rounded-xl bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-600 transition hover:bg-blue-100"
           >
             View All
             <ExternalLink size={15} />
@@ -545,20 +672,20 @@ export default function AdminDashboard() {
 
             <button
               onClick={() => navigate("/projects")}
-              className="mt-4 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
+              className="mt-4 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
             >
               Explore Projects
             </button>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="max-h-[360px] space-y-2.5 overflow-y-auto overscroll-contain pr-2" style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(148, 163, 184, 0.35) transparent" }}>
             {projects.map((project) => (
               <div
                 key={project.id}
-                className="flex flex-col gap-4 rounded-xl border border-slate-100 p-4 transition hover:border-indigo-200 hover:bg-indigo-50/30 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-4 rounded-xl border border-slate-100 p-4 transition hover:border-blue-200 hover:bg-blue-50/40 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="flex items-start gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
                     <FolderKanban size={21} />
                   </div>
 
@@ -604,7 +731,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* Recent Tasks */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="flex h-[680px] min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:shadow-md">
 
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -619,7 +746,7 @@ export default function AdminDashboard() {
 
           <button
             onClick={() => navigate("/tasks")}
-            className="flex items-center gap-2 rounded-xl bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-600 transition hover:bg-indigo-100"
+            className="flex items-center gap-2 rounded-xl bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-600 transition hover:bg-blue-100"
           >
             View All
             <ExternalLink size={15} />
@@ -651,21 +778,21 @@ export default function AdminDashboard() {
 
             <button
               onClick={() => navigate("/tasks")}
-              className="mt-4 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
+              className="mt-4 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
             >
               Explore Tasks
             </button>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="max-h-[460px] space-y-2.5 overflow-y-auto overscroll-contain pr-2" style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(148, 163, 184, 0.35) transparent" }}>
             {recentTasks.map((task) => (
               <div
                 key={task.id}
-                className="flex flex-col gap-4 rounded-xl border border-slate-100 p-4 transition hover:border-indigo-200 hover:bg-indigo-50/30 lg:flex-row lg:items-center lg:justify-between"
+                className="flex flex-col gap-4 rounded-xl border border-slate-100 p-4 transition hover:border-blue-200 hover:bg-blue-50/40 lg:flex-row lg:items-center lg:justify-between"
               >
                 {/* Task Details */}
                 <div className="flex min-w-0 items-start gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
                     <ListTodo size={21} />
                   </div>
 
@@ -726,6 +853,218 @@ export default function AdminDashboard() {
         )}
       </div>
 
+      {/* Recent Workspace Activity */}
+      <div className="flex h-[680px] min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:shadow-md">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Activity size={20} className="text-blue-600" />
+              <h3 className="text-lg font-bold text-slate-800">
+                Recent Workspace Activity
+              </h3>
+            </div>
+            <p className="mt-1 text-sm text-slate-500">
+              Latest actions performed across your workspace
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {!activitiesLoading && !activitiesError && (
+              <span className="rounded-full bg-blue-100 px-3 py-1.5 text-xs font-semibold text-blue-700">
+                {recentActivities.length} activities
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => fetchRecentActivities(true)}
+              disabled={activitiesRefreshing || activitiesLoading}
+              className="flex items-center gap-2 rounded-xl bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-600 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {activitiesRefreshing ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <RefreshCw size={16} />
+              )}
+              Refresh
+            </button>
+          </div>
+        </div>
+
+        {activitiesLoading ? (
+          <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-500">
+            <Loader2 size={18} className="animate-spin text-blue-600" />
+            Loading workspace activity...
+          </div>
+        ) : activitiesError ? (
+          <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
+            <p>{activitiesError}</p>
+            <button
+              type="button"
+              onClick={() => fetchRecentActivities(true)}
+              className="mt-2 font-semibold underline"
+            >
+              Try again
+            </button>
+          </div>
+        ) : recentActivities.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-300 py-10 text-center">
+            <Activity size={34} className="mx-auto text-slate-300" />
+            <p className="mt-3 font-semibold text-slate-700">
+              No workspace activity yet
+            </p>
+            <p className="mt-1 text-sm text-slate-500">
+              Actions performed by your team will appear here.
+            </p>
+          </div>
+        ) : (
+          <div className="ml-3 max-h-[520px] flex-1 space-y-5 overflow-y-auto overscroll-contain border-l-2 border-blue-100 pl-6 pr-3 sm:ml-4 sm:pl-7" style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(148, 163, 184, 0.35) transparent" }}>
+            {recentActivities.map((item) => {
+              const action = (item.action || "ACTIVITY").replaceAll("_", " ");
+              const actionKey = (item.action || "").toUpperCase();
+              const badgeStyle = actionKey.includes("DELETE")
+                ? "bg-red-100 text-red-700"
+                : actionKey.includes("STATUS")
+                ? "bg-amber-100 text-amber-700"
+                : actionKey.includes("CREATE") || actionKey.includes("ADD")
+                ? "bg-emerald-100 text-emerald-700"
+                : "bg-blue-100 text-blue-700";
+
+              return (
+                <div key={item.id} className="relative">
+                  <div className="absolute -left-[39px] top-3 flex h-7 w-7 items-center justify-center rounded-full border border-blue-100 bg-white text-blue-600 shadow-sm sm:-left-[43px]">
+                    <Clock size={15} />
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-blue-200 hover:shadow-sm sm:p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                      <span className={`rounded-full px-3 py-1.5 text-xs font-bold ${badgeStyle}`}>
+                        {action}
+                      </span>
+                      <span className="text-xs text-slate-400">
+                        {item.createdAt
+                          ? new Date(item.createdAt).toLocaleString("en-IN", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })
+                          : "Date not available"}
+                      </span>
+                    </div>
+
+                    <p className="mt-3 break-words text-sm leading-6 text-slate-700 sm:text-base">
+                      {item.description || "An activity was recorded."}
+                    </p>
+
+                    <p className="mt-3 text-sm font-medium text-slate-500">
+                      By {item.performedByName || "Unknown user"}
+                    </p>
+
+                    {(item.projectName || item.taskTitle) && (
+                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                        {item.projectName && (
+                          <span className="flex items-center gap-1">
+                            <FolderKanban size={13} />
+                            {item.projectName}
+                          </span>
+                        )}
+                        {item.taskTitle && (
+                          <span className="flex items-center gap-1">
+                            <ListTodo size={13} />
+                            {item.taskTitle}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      </div>
+
+      {/* Quick Actions */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="mb-5">
+          <h3 className="text-lg font-bold text-slate-800">Quick Actions</h3>
+          <p className="mt-1 text-sm text-slate-500">Quickly access the main areas of your workspace.</p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <button
+            type="button"
+            onClick={() => navigate("/projects")}
+            className="group flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-blue-300 hover:bg-blue-50"
+          >
+            <span className="flex items-center gap-3">
+              <span className="rounded-lg bg-blue-50 p-3 text-blue-600 transition group-hover:bg-blue-100">
+                <FolderKanban size={20} />
+              </span>
+              <span>
+                <span className="block font-semibold text-slate-800">Manage Projects</span>
+                <span className="mt-1 block text-xs text-slate-500">View workspace projects</span>
+              </span>
+            </span>
+            <ArrowUpRight size={18} className="shrink-0 text-slate-400 group-hover:text-blue-600" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate("/team")}
+            className="group flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-blue-300 hover:bg-blue-50"
+          >
+            <span className="flex items-center gap-3">
+              <span className="rounded-lg bg-blue-50 p-3 text-blue-600 transition group-hover:bg-blue-100">
+                <Users size={20} />
+              </span>
+              <span>
+                <span className="block font-semibold text-slate-800">Manage Team</span>
+                <span className="mt-1 block text-xs text-slate-500">View team members</span>
+              </span>
+            </span>
+            <ArrowUpRight size={18} className="shrink-0 text-slate-400 group-hover:text-blue-600" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate("/tasks")}
+            className="group flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-blue-300 hover:bg-blue-50"
+          >
+            <span className="flex items-center gap-3">
+              <span className="rounded-lg bg-blue-50 p-3 text-blue-600 transition group-hover:bg-blue-100">
+                <CheckSquare size={20} />
+              </span>
+              <span>
+                <span className="block font-semibold text-slate-800">View All Tasks</span>
+                <span className="mt-1 block text-xs text-slate-500">Track task progress</span>
+              </span>
+            </span>
+            <ArrowUpRight size={18} className="shrink-0 text-slate-400 group-hover:text-blue-600" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate("/activity-logs")}
+            className="group flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-blue-300 hover:bg-blue-50"
+          >
+            <span className="flex items-center gap-3">
+              <span className="rounded-lg bg-blue-50 p-3 text-blue-600 transition group-hover:bg-blue-100">
+                <Activity size={20} />
+              </span>
+              <span>
+                <span className="block font-semibold text-slate-800">Activity Logs</span>
+                <span className="mt-1 block text-xs text-slate-500">Review workspace history</span>
+              </span>
+            </span>
+            <ArrowUpRight size={18} className="shrink-0 text-slate-400 group-hover:text-blue-600" />
+          </button>
+        </div>
+      </div>
+
       {/* Workspace Overview and Quick Tips */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
 
@@ -745,7 +1084,7 @@ export default function AdminDashboard() {
               Keep your team moving forward!
             </p>
 
-            <p className="mt-1 text-sm text-indigo-600">
+            <p className="mt-1 text-sm text-blue-600">
               Use the sidebar to manage your projects and workspace.
             </p>
           </div>
@@ -760,7 +1099,7 @@ export default function AdminDashboard() {
             <li className="flex gap-3">
               <CheckSquare
                 size={18}
-                className="shrink-0 text-indigo-600"
+                className="shrink-0 text-blue-600"
               />
               Keep task statuses updated.
             </li>
@@ -768,7 +1107,7 @@ export default function AdminDashboard() {
             <li className="flex gap-3">
               <Users
                 size={18}
-                className="shrink-0 text-indigo-600"
+                className="shrink-0 text-blue-600"
               />
               Coordinate with your team.
             </li>
@@ -776,7 +1115,7 @@ export default function AdminDashboard() {
             <li className="flex gap-3">
               <FolderKanban
                 size={18}
-                className="shrink-0 text-indigo-600"
+                className="shrink-0 text-blue-600"
               />
               Track project progress regularly.
             </li>

@@ -87,8 +87,17 @@ export default function Tasks() {
 
   // Task search and filters
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("ALL");
-  const [priorityFilter, setPriorityFilter] = useState("ALL");
+  // URL query parameters are the single source of truth for task filters.
+  // This keeps dashboard-card navigation and browser back/forward in sync.
+  const statusFilter = searchParams.get("status") || "ALL";
+  const priorityFilter = searchParams.get("priority") || "ALL";
+
+  const updateTaskFilter = (key, value) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (!value || value === "ALL") nextParams.delete(key);
+    else nextParams.set(key, value);
+    setSearchParams(nextParams);
+  };
   const [projectFilter, setProjectFilter] = useState("ALL");
   const [sortBy, setSortBy] = useState("NEWEST");
   const [projects, setProjects] = useState([]);
@@ -715,11 +724,14 @@ export default function Tasks() {
           .filter(Boolean)
           .some((value) => String(value).toLowerCase().includes(search));
 
+      const taskStatus = String(task.status || "").trim().toUpperCase();
+      const taskPriority = String(task.priority || "").trim().toUpperCase();
+
       const matchesStatus =
-        statusFilter === "ALL" || task.status === statusFilter;
+        statusFilter === "ALL" || taskStatus === statusFilter;
 
       const matchesPriority =
-        priorityFilter === "ALL" || task.priority === priorityFilter;
+        priorityFilter === "ALL" || taskPriority === priorityFilter;
 
       const taskProjectId = String(task.projectId ?? task.projectName ?? "");
       const matchesProject =
@@ -758,8 +770,6 @@ export default function Tasks() {
 
   const clearTaskFilters = () => {
     setSearchTerm("");
-    setStatusFilter("ALL");
-    setPriorityFilter("ALL");
     setProjectFilter("ALL");
     setSortBy("NEWEST");
     setSearchParams({});
@@ -843,7 +853,7 @@ export default function Tasks() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => updateTaskFilter("status", e.target.value)}
               className={inputClass}
               aria-label="Filter tasks by status"
             >
@@ -855,7 +865,7 @@ export default function Tasks() {
 
             <select
               value={priorityFilter}
-              onChange={(e) => setPriorityFilter(e.target.value)}
+              onChange={(e) => updateTaskFilter("priority", e.target.value)}
               className={inputClass}
               aria-label="Filter tasks by priority"
             >

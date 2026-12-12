@@ -211,9 +211,4 @@ public class DashboardController {
         );
     }
 
-    // TEMPORARY: Test 500 Internal Server Error
-    @GetMapping("/test-error")
-    public void testError() {
-        throw new RuntimeException("Testing 500 Internal Server Error");
-    }
 }
