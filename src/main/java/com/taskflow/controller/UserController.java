@@ -1,9 +1,6 @@
 package com.taskflow.controller;
 
-import com.taskflow.dto.request.SetPasswordRequestDTO;
-import com.taskflow.dto.request.UserRequestDTO;
-import com.taskflow.dto.request.UserUpdateRequestDTO;
-import com.taskflow.dto.request.UserProfileUpdateRequestDTO;
+import com.taskflow.dto.request.*;
 
 import com.taskflow.dto.response.UserResponseDTO;
 import com.taskflow.dto.response.ErrorResponseDTO;
@@ -696,4 +693,47 @@ public class UserController {
 
         return ResponseEntity.noContent().build();
     }
+
+
+    // =========================================================
+    // ADMIN: UPDATE USER ROLE
+    // =========================================================
+
+    @Operation(
+            summary = "Update user role",
+            description = "Changes the role of an existing user. Only administrators can perform this operation."
+    )
+    @PutMapping("/{id}/role")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<UserResponseDTO> updateUserRole(
+            @PathVariable Long id,
+            @Valid @RequestBody UserRoleUpdateRequestDTO requestDTO) {
+
+        UserResponseDTO updatedUser =
+                userService.updateUserRole(
+                        id,
+                        requestDTO.getRole()
+                );
+
+        return ResponseEntity.ok(updatedUser);
+    }
+
+    @Operation(
+            summary = "Reset user password",
+            description = "Allows an administrator to reset an existing user's password."
+    )
+    @PutMapping("/admin/{id}/password")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> resetUserPassword(
+            @PathVariable Long id,
+            @Valid @RequestBody SetPasswordRequestDTO requestDTO) {
+
+        userService.resetUserPassword(
+                id,
+                requestDTO.getPassword()
+        );
+
+        return ResponseEntity.noContent().build();
+    }
+
 }

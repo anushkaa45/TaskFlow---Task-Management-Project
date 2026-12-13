@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -123,4 +124,30 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
             LocalDate date,
             TaskStatus status
     );
+
+    // Get all tasks belonging to manager's project IDs
+    List<Task> findByProject_IdIn(Collection<Long> projectIds);
+
+    // Count all tasks in manager's projects
+    long countByProject_IdIn(Collection<Long> projectIds);
+
+    // Count tasks by status
+    long countByProject_IdInAndStatus(
+            Collection<Long> projectIds,
+            TaskStatus status
+    );
+
+    // Count high-priority tasks
+    long countByProject_IdInAndPriority(
+            Collection<Long> projectIds,
+            TaskPriority priority
+    );
+
+    // Count overdue tasks excluding completed tasks
+    long countByProject_IdInAndDueDateBeforeAndStatusNot(
+            Collection<Long> projectIds,
+            LocalDate date,
+            TaskStatus status
+    );
+
 }

@@ -362,4 +362,51 @@ public class UserService {
 
         userRepository.save(user);
     }
+
+    @Transactional
+    public UserResponseDTO updateUserRole(
+            Long id,
+            UserRole newRole) {
+
+        // Only ADMIN can change user roles
+        checkAdminAccess();
+
+        User user = userRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "User not found with ID: " + id
+                        )
+                );
+
+        user.setRole(newRole);
+
+        User updatedUser = userRepository.save(user);
+
+        return mapToResponse(updatedUser);
+    }
+
+
+    @Transactional
+    public void resetUserPassword(Long id, String rawPassword) {
+
+        checkAdminAccess();
+
+        User user = userRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "User not found with ID: " + id
+                        )
+                );
+
+        if (rawPassword == null || rawPassword.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Password cannot be empty"
+            );
+        }
+
+        user.setPassword(passwordEncoder.encode(rawPassword));
+
+        userRepository.save(user);
+    }
+
 }

@@ -1,3 +1,4 @@
+
 package com.taskflow.service;
 
 import com.taskflow.dto.response.TaskResponseDTO;
@@ -28,6 +29,7 @@ public class DashboardService {
             ProjectRepository projectRepository,
             TaskRepository taskRepository,
             TaskService taskService) {
+
         this.userRepository = userRepository;
         this.projectRepository = projectRepository;
         this.taskRepository = taskRepository;
@@ -43,16 +45,23 @@ public class DashboardService {
         long totalProjects = projectRepository.count();
         long totalTasks = taskRepository.count();
 
-        long completedTasks = taskRepository.countByStatus(TaskStatus.COMPLETED);
-        long pendingTasks = taskRepository.countByStatus(TaskStatus.TODO);
-        long inProgressTasks = taskRepository.countByStatus(TaskStatus.IN_PROGRESS);
-        long highPriorityTasks = taskRepository.countByPriority(TaskPriority.HIGH);
+        long completedTasks =
+                taskRepository.countByStatus(TaskStatus.COMPLETED);
 
-        // A task is overdue when its due date is before today and it is not completed.
-        long overdueTasks = taskRepository.countByDueDateBeforeAndStatusNot(
-                LocalDate.now(),
-                TaskStatus.COMPLETED
-        );
+        long pendingTasks =
+                taskRepository.countByStatus(TaskStatus.TODO);
+
+        long inProgressTasks =
+                taskRepository.countByStatus(TaskStatus.IN_PROGRESS);
+
+        long highPriorityTasks =
+                taskRepository.countByPriority(TaskPriority.HIGH);
+
+        long overdueTasks =
+                taskRepository.countByDueDateBeforeAndStatusNot(
+                        LocalDate.now(),
+                        TaskStatus.COMPLETED
+                );
 
         return new AdminDashboardResponseDTO(
                 totalUsers,
@@ -71,29 +80,61 @@ public class DashboardService {
     @Transactional(readOnly = true)
     public ManagerDashboardResponseDTO getManagerDashboard(Long managerId) {
 
-        long totalProjects = projectRepository.countByCreatedBy_Id(managerId);
-        long totalTasks = taskRepository.countByProject_CreatedBy_Id(managerId);
+        // Get projects created by or assigned to the manager.
+        List<Project> projects =
+                projectRepository.findProjectsForManager(managerId);
 
-        long completedTasks = taskRepository.countByProject_CreatedBy_IdAndStatus(
-                managerId, TaskStatus.COMPLETED
-        );
-        long pendingTasks = taskRepository.countByProject_CreatedBy_IdAndStatus(
-                managerId, TaskStatus.TODO
-        );
-        long inProgressTasks = taskRepository.countByProject_CreatedBy_IdAndStatus(
-                managerId, TaskStatus.IN_PROGRESS
-        );
-        long overdueTasks = taskRepository.countByProject_CreatedBy_IdAndDueDateBeforeAndStatusNot(
-                managerId,
-                LocalDate.now(),
-                TaskStatus.COMPLETED
-        );
-        long highPriorityTasks = taskRepository.countByProject_CreatedBy_IdAndPriority(
-                managerId, TaskPriority.HIGH
-        );
+        long totalProjects = projects.size();
 
-        List<ProjectStatisticsDTO> projectStatistics = getProjectStatistics(managerId);
-        List<MemberPerformanceDTO> memberPerformance = getMemberPerformance(managerId);
+        // Avoid executing an IN query with an empty project list.
+        if (projects.isEmpty()) {
+            return new ManagerDashboardResponseDTO(
+                    0, 0, 0, 0, 0, 0, 0,
+                    new ArrayList<>(),
+                    new ArrayList<>()
+            );
+        }
+
+        // Extract project IDs.
+        List<Long> projectIds = projects.stream()
+                .map(Project::getId)
+                .toList();
+
+        // Fetch all tasks belonging to these projects.
+        List<Task> tasks =
+                taskRepository.findByProject_IdIn(projectIds);
+
+        long totalTasks = tasks.size();
+
+        long completedTasks = tasks.stream()
+                .filter(task -> task.getStatus() == TaskStatus.COMPLETED)
+                .count();
+
+        long pendingTasks = tasks.stream()
+                .filter(task -> task.getStatus() == TaskStatus.TODO)
+                .count();
+
+        long inProgressTasks = tasks.stream()
+                .filter(task -> task.getStatus() == TaskStatus.IN_PROGRESS)
+                .count();
+
+        long overdueTasks = tasks.stream()
+                .filter(task ->
+                        task.getDueDate() != null
+                                && task.getDueDate().isBefore(LocalDate.now())
+                                && task.getStatus() != TaskStatus.COMPLETED
+                )
+                .count();
+
+        long highPriorityTasks = tasks.stream()
+                .filter(task -> task.getPriority() == TaskPriority.HIGH)
+                .count();
+
+        List<ProjectStatisticsDTO> projectStatistics =
+                getProjectStatistics(projects, tasks);
+
+        List<MemberPerformanceDTO> memberPerformance =
+                getMemberPerformance(tasks);
 
         return new ManagerDashboardResponseDTO(
                 totalProjects,
@@ -110,28 +151,44 @@ public class DashboardService {
 
     // ================= PROJECT-WISE STATISTICS =================
 
-    private List<ProjectStatisticsDTO> getProjectStatistics(Long managerId) {
+    private List<ProjectStatisticsDTO> getProjectStatistics(
+            List<Project> projects,
+            List<Task> tasks) {
 
-        List<Project> projects = projectRepository.findByCreatedBy_Id(managerId);
+        Map<Long, List<Task>> tasksByProject = tasks.stream()
+                .collect(Collectors.groupingBy(
+                        task -> task.getProject().getId()
+                ));
+
         List<ProjectStatisticsDTO> statistics = new ArrayList<>();
 
         for (Project project : projects) {
-            List<Task> tasks = taskRepository.findByProject_Id(project.getId());
 
-            long totalTasks = tasks.size();
-            long completedTasks = tasks.stream()
+            List<Task> projectTasks = tasksByProject.getOrDefault(
+                    project.getId(),
+                    new ArrayList<>()
+            );
+
+            long totalTasks = projectTasks.size();
+
+            long completedTasks = projectTasks.stream()
                     .filter(task -> task.getStatus() == TaskStatus.COMPLETED)
                     .count();
-            long pendingTasks = tasks.stream()
+
+            long pendingTasks = projectTasks.stream()
                     .filter(task -> task.getStatus() == TaskStatus.TODO)
                     .count();
-            long inProgressTasks = tasks.stream()
+
+            long inProgressTasks = projectTasks.stream()
                     .filter(task -> task.getStatus() == TaskStatus.IN_PROGRESS)
                     .count();
-            long overdueTasks = tasks.stream()
-                    .filter(task -> task.getDueDate() != null
-                            && task.getDueDate().isBefore(LocalDate.now())
-                            && task.getStatus() != TaskStatus.COMPLETED)
+
+            long overdueTasks = projectTasks.stream()
+                    .filter(task ->
+                            task.getDueDate() != null
+                                    && task.getDueDate().isBefore(LocalDate.now())
+                                    && task.getStatus() != TaskStatus.COMPLETED
+                    )
                     .count();
 
             double completionPercentage = totalTasks == 0
@@ -162,35 +219,45 @@ public class DashboardService {
 
     // ================= TEAM MEMBER PERFORMANCE =================
 
-    private List<MemberPerformanceDTO> getMemberPerformance(Long managerId) {
-
-        List<Task> tasks = taskRepository.findByProject_CreatedBy_Id(managerId);
+    private List<MemberPerformanceDTO> getMemberPerformance(
+            List<Task> tasks) {
 
         Map<Long, List<Task>> tasksByMember = tasks.stream()
                 .filter(task -> task.getAssignedTo() != null)
-                .collect(Collectors.groupingBy(task -> task.getAssignedTo().getId()));
+                .collect(Collectors.groupingBy(
+                        task -> task.getAssignedTo().getId()
+                ));
 
         List<MemberPerformanceDTO> performanceList = new ArrayList<>();
 
         for (Map.Entry<Long, List<Task>> entry : tasksByMember.entrySet()) {
+
             Long userId = entry.getKey();
+
             List<Task> memberTasks = entry.getValue();
+
             User user = memberTasks.get(0).getAssignedTo();
 
             long assignedTasks = memberTasks.size();
+
             long completedTasks = memberTasks.stream()
                     .filter(task -> task.getStatus() == TaskStatus.COMPLETED)
                     .count();
+
             long pendingTasks = memberTasks.stream()
                     .filter(task -> task.getStatus() == TaskStatus.TODO)
                     .count();
+
             long inProgressTasks = memberTasks.stream()
                     .filter(task -> task.getStatus() == TaskStatus.IN_PROGRESS)
                     .count();
+
             long overdueTasks = memberTasks.stream()
-                    .filter(task -> task.getDueDate() != null
-                            && task.getDueDate().isBefore(LocalDate.now())
-                            && task.getStatus() != TaskStatus.COMPLETED)
+                    .filter(task ->
+                            task.getDueDate() != null
+                                    && task.getDueDate().isBefore(LocalDate.now())
+                                    && task.getStatus() != TaskStatus.COMPLETED
+                    )
                     .count();
 
             double completionPercentage = assignedTasks == 0
@@ -219,21 +286,30 @@ public class DashboardService {
     @Transactional(readOnly = true)
     public MemberDashboardResponseDTO getMemberDashboard(Long userId) {
 
-        long totalAssignedTasks = taskRepository.countByAssignedTo_Id(userId);
-        long completedTasks = taskRepository.countByAssignedTo_IdAndStatus(
-                userId, TaskStatus.COMPLETED
-        );
-        long pendingTasks = taskRepository.countByAssignedTo_IdAndStatus(
-                userId, TaskStatus.TODO
-        );
-        long inProgressTasks = taskRepository.countByAssignedTo_IdAndStatus(
-                userId, TaskStatus.IN_PROGRESS
-        );
-        long overdueTasks = taskRepository.countByAssignedTo_IdAndDueDateBeforeAndStatusNot(
-                userId,
-                LocalDate.now(),
-                TaskStatus.COMPLETED
-        );
+        long totalAssignedTasks =
+                taskRepository.countByAssignedTo_Id(userId);
+
+        long completedTasks =
+                taskRepository.countByAssignedTo_IdAndStatus(
+                        userId, TaskStatus.COMPLETED
+                );
+
+        long pendingTasks =
+                taskRepository.countByAssignedTo_IdAndStatus(
+                        userId, TaskStatus.TODO
+                );
+
+        long inProgressTasks =
+                taskRepository.countByAssignedTo_IdAndStatus(
+                        userId, TaskStatus.IN_PROGRESS
+                );
+
+        long overdueTasks =
+                taskRepository.countByAssignedTo_IdAndDueDateBeforeAndStatusNot(
+                        userId,
+                        LocalDate.now(),
+                        TaskStatus.COMPLETED
+                );
 
         double completionPercentage = totalAssignedTasks == 0
                 ? 0.0
