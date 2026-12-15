@@ -1,3 +1,4 @@
+
 package com.taskflow.service;
 
 import com.taskflow.dto.request.TaskRequestDTO;
@@ -90,41 +91,62 @@ public class TaskService {
         return authenticatedUserService.getCurrentUserId();
     }
 
-    // Check whether the current user can manage a project's tasks
+    // Check whether the current user can manage a project's tasks.
+    // Managers can manage tasks in projects they created or joined.
     private void checkProjectManagementAccess(Project project) {
 
         String role = getCurrentRole();
+        Long currentUserId = getCurrentUserId();
 
         if ("ADMIN".equals(role)) {
             return;
         }
 
-        if ("PROJECT_MANAGER".equals(role)
-                && project.getCreatedBy().getId().equals(getCurrentUserId())) {
-            return;
+        if ("PROJECT_MANAGER".equals(role)) {
+
+            boolean isCreator = project.getCreatedBy().getId()
+                    .equals(currentUserId);
+
+            boolean isProjectMember =
+                    projectMemberRepository.existsByProject_IdAndUser_Id(
+                            project.getId(), currentUserId);
+
+            if (isCreator || isProjectMember) {
+                return;
+            }
         }
 
         throw new AccessDeniedException(
                 "You are not allowed to manage tasks in this project");
     }
 
-    // Check whether the current user can view a project's tasks
+    // Check whether the current user can view a project's tasks.
     private void checkProjectViewAccess(Project project) {
 
         String role = getCurrentRole();
+        Long currentUserId = getCurrentUserId();
 
         if ("ADMIN".equals(role)) {
             return;
         }
 
-        if ("PROJECT_MANAGER".equals(role)
-                && project.getCreatedBy().getId().equals(getCurrentUserId())) {
-            return;
+        if ("PROJECT_MANAGER".equals(role)) {
+
+            boolean isCreator = project.getCreatedBy().getId()
+                    .equals(currentUserId);
+
+            boolean isProjectMember =
+                    projectMemberRepository.existsByProject_IdAndUser_Id(
+                            project.getId(), currentUserId);
+
+            if (isCreator || isProjectMember) {
+                return;
+            }
         }
 
         if ("MEMBER".equals(role)
                 && projectMemberRepository.existsByProject_IdAndUser_Id(
-                project.getId(), getCurrentUserId())) {
+                project.getId(), currentUserId)) {
             return;
         }
 
@@ -217,19 +239,41 @@ public class TaskService {
         return mapToResponse(savedTask);
     }
 
-    // Get all tasks (ADMIN only)
+    // Get all tasks
+    // ADMIN sees all tasks.
+    // PROJECT_MANAGER sees tasks in projects they created or joined.
     @Transactional(readOnly = true)
     public List<TaskResponseDTO> getAllTasks() {
 
-        if (!"ADMIN".equals(getCurrentRole())) {
-            throw new AccessDeniedException(
-                    "Only administrators can view all tasks");
+        String role = getCurrentRole();
+
+        if ("ADMIN".equals(role)) {
+            return taskRepository.findAll()
+                    .stream()
+                    .map(this::mapToResponse)
+                    .toList();
         }
 
-        return taskRepository.findAll()
-                .stream()
-                .map(this::mapToResponse)
-                .toList();
+        if ("PROJECT_MANAGER".equals(role)) {
+
+            List<Long> projectIds = projectRepository
+                    .findProjectsForManager(getCurrentUserId())
+                    .stream()
+                    .map(Project::getId)
+                    .toList();
+
+            if (projectIds.isEmpty()) {
+                return List.of();
+            }
+
+            return taskRepository.findByProject_IdIn(projectIds)
+                    .stream()
+                    .map(this::mapToResponse)
+                    .toList();
+        }
+
+        throw new AccessDeniedException(
+                "You are not allowed to view all tasks");
     }
 
     // Get task by ID
@@ -283,9 +327,17 @@ public class TaskService {
         List<Task> tasks = taskRepository.findByAssignedTo_Id(userId);
 
         if ("PROJECT_MANAGER".equals(role)) {
+
+            List<Long> accessibleProjectIds = projectRepository
+                    .findProjectsForManager(currentUserId)
+                    .stream()
+                    .map(Project::getId)
+                    .toList();
+
             tasks = tasks.stream()
-                    .filter(task -> task.getProject().getCreatedBy()
-                            .getId().equals(currentUserId))
+                    .filter(task ->
+                            accessibleProjectIds.contains(
+                                    task.getProject().getId()))
                     .toList();
         }
 
@@ -294,7 +346,7 @@ public class TaskService {
                 .toList();
     }
 
-    // Update a task, including optional reassignment by ADMIN / PROJECT_MANAGER
+    // Update a task
     @Transactional
     public TaskResponseDTO updateTask(
             Long id, TaskUpdateRequestDTO request) {
@@ -320,7 +372,7 @@ public class TaskService {
                         "You can only update tasks assigned to you");
             }
 
-            // Members can change only task status. They cannot reassign tasks.
+            // Members can change only task status.
             task.setStatus(request.getStatus());
 
         } else {
@@ -354,10 +406,10 @@ public class TaskService {
             }
         }
 
-        // Save the task after applying status, detail and assignee changes.
+        // Save the task after applying changes.
         Task updatedTask = taskRepository.save(task);
 
-        // Record exactly which task details changed.
+        // Record task detail changes.
         List<String> changes = new ArrayList<>();
 
         if (!Objects.equals(previousTitle, updatedTask.getTitle())) {
@@ -389,6 +441,7 @@ public class TaskService {
         }
 
         if (previousStatus != updatedTask.getStatus()) {
+
             activityLogService.logActivity(
                     "TASK_STATUS_CHANGED",
                     "Changed status of task '" + updatedTask.getTitle()
@@ -420,6 +473,7 @@ public class TaskService {
         }
 
         if (!previousAssignee.getId().equals(updatedTask.getAssignedTo().getId())) {
+
             User newAssignee = updatedTask.getAssignedTo();
 
             activityLogService.logActivity(
@@ -467,16 +521,16 @@ public class TaskService {
         String taskTitle = task.getTitle();
         Project project = task.getProject();
 
-        // Find previous activity records associated with this task
+        // Find previous activity records associated with this task.
         List<ActivityLog> previousLogs =
                 activityLogRepository.findByTask_Id(id);
 
-        // Clear task references to preserve audit history
+        // Clear task references to preserve audit history.
         previousLogs.forEach(log -> log.setTask(null));
 
         activityLogRepository.saveAll(previousLogs);
 
-        // Record task deletion
+        // Record task deletion.
         activityLogService.logActivity(
                 "TASK_DELETED",
                 "Deleted task: " + taskTitle

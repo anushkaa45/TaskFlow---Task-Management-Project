@@ -43,6 +43,7 @@ public class ProjectService {
         this.activityLogService = activityLogService;
     }
 
+    // Convert Project entity into response DTO
     private ProjectResponseDTO mapToResponse(Project project) {
 
         return new ProjectResponseDTO(
@@ -57,7 +58,8 @@ public class ProjectService {
         );
     }
 
-    // Check whether the current user can manage a project
+    // Check whether the current user can manage a project.
+    // Only ADMIN and the project creator can update/delete it.
     private void checkProjectManagementAccess(Project project) {
 
         String role = authenticatedUserService.getCurrentUserRole();
@@ -76,25 +78,34 @@ public class ProjectService {
                 "You are not allowed to manage this project");
     }
 
-    // Check whether the current user can view a project
+    // Check whether the current user can view a project.
+    // A manager can view projects they created or joined.
     private void checkProjectViewAccess(Project project) {
 
         String role = authenticatedUserService.getCurrentUserRole();
+        Long currentUserId = authenticatedUserService.getCurrentUserId();
 
         if ("ADMIN".equals(role)) {
             return;
         }
 
-        if ("PROJECT_MANAGER".equals(role)
-                && project.getCreatedBy().getId()
-                .equals(authenticatedUserService.getCurrentUserId())) {
-            return;
+        if ("PROJECT_MANAGER".equals(role)) {
+
+            boolean isCreator = project.getCreatedBy().getId()
+                    .equals(currentUserId);
+
+            boolean isProjectMember =
+                    projectMemberRepository.existsByProject_IdAndUser_Id(
+                            project.getId(), currentUserId);
+
+            if (isCreator || isProjectMember) {
+                return;
+            }
         }
 
         if ("MEMBER".equals(role)
                 && projectMemberRepository.existsByProject_IdAndUser_Id(
-                project.getId(),
-                authenticatedUserService.getCurrentUserId())) {
+                project.getId(), currentUserId)) {
             return;
         }
 
@@ -161,7 +172,8 @@ public class ProjectService {
         }
 
         if ("PROJECT_MANAGER".equals(role)) {
-            return projectRepository.findByCreatedBy_Id(currentUserId)
+
+            return projectRepository.findProjectsForManager(currentUserId)
                     .stream()
                     .map(this::mapToResponse)
                     .toList();
@@ -171,9 +183,8 @@ public class ProjectService {
             return projectRepository.findAll()
                     .stream()
                     .filter(project ->
-                            projectMemberRepository
-                                    .existsByProject_IdAndUser_Id(
-                                            project.getId(), currentUserId))
+                            projectMemberRepository.existsByProject_IdAndUser_Id(
+                                    project.getId(), currentUserId))
                     .map(this::mapToResponse)
                     .toList();
         }
@@ -238,8 +249,6 @@ public class ProjectService {
         String projectName = project.getName();
 
         // Record deletion before deleting the project.
-        // Keep project reference null so the audit record
-        // does not prevent project deletion through its foreign key.
         activityLogService.logActivity(
                 "PROJECT_DELETED",
                 "Deleted project: " + projectName,

@@ -1527,12 +1527,12 @@ export default function Tasks() {
 
       {/* Create / Edit Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/60 p-3 backdrop-blur-sm sm:items-center sm:p-4">
 
-          <div className="my-auto w-full max-w-2xl rounded-2xl bg-white shadow-2xl">
+          <div className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl sm:max-h-[calc(100dvh-2rem)]">
 
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-4 sm:px-6 sm:py-5">
 
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
@@ -1573,7 +1573,7 @@ export default function Tasks() {
             {/* Modal Form */}
             <form
               onSubmit={handleSubmit}
-              className="space-y-5 p-6"
+              className="min-h-0 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6"
             >
 
               {error && (

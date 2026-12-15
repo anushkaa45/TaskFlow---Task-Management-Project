@@ -386,7 +386,7 @@ export default function ManagerDashboard() {
             {projectStatistics.map((project) => (
               <div
                 key={project.projectId}
-                className="rounded-xl border border-slate-100 p-5 transition hover:border-blue-200"
+                className="rounded-xl border border-slate-200/80 bg-white p-4 transition hover:border-blue-200 hover:shadow-sm sm:p-5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
@@ -418,27 +418,48 @@ export default function ManagerDashboard() {
                   />
                 </div>
 
-                <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-5">
+                <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
                   {[
-                    ["Total", project.totalTasks],
-                    ["Completed", project.completedTasks],
-                    ["Pending", project.pendingTasks],
-                    ["In Progress", project.inProgressTasks],
-                    ["Overdue", project.overdueTasks],
-                  ].map(([label, value]) => (
-                    <div key={label}>
-                      <p className="text-xs text-slate-400">
-                        {label}
+                    {
+                      label: "Total",
+                      value: project.totalTasks,
+                      tile: "bg-slate-50 border-slate-200",
+                      number: "text-slate-800",
+                    },
+                    {
+                      label: "Completed",
+                      value: project.completedTasks,
+                      tile: "bg-emerald-50/80 border-emerald-100",
+                      number: "text-emerald-700",
+                    },
+                    {
+                      label: "To Do",
+                      value: project.pendingTasks,
+                      tile: "bg-amber-50/80 border-amber-100",
+                      number: "text-amber-700",
+                    },
+                    {
+                      label: "In Progress",
+                      value: project.inProgressTasks,
+                      tile: "bg-blue-50/80 border-blue-100",
+                      number: "text-blue-700",
+                    },
+                    {
+                      label: "Overdue",
+                      value: project.overdueTasks,
+                      tile: "bg-red-50/80 border-red-100",
+                      number: "text-red-700",
+                    },
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      className={`rounded-xl border px-3 py-3 ${item.tile}`}
+                    >
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                        {item.label}
                       </p>
-
-                      <p
-                        className={`mt-1 text-lg font-bold ${
-                          label === "Overdue" && value > 0
-                            ? "text-red-600"
-                            : "text-slate-800"
-                        }`}
-                      >
-                        {value ?? 0}
+                      <p className={`mt-1 text-xl font-bold ${item.number}`}>
+                        {item.value ?? 0}
                       </p>
                     </div>
                   ))}
@@ -477,8 +498,60 @@ export default function ManagerDashboard() {
             <EmptyState message="No team performance information available yet." />
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[850px] text-left text-sm">
+          <>
+          {/* Compact cards for mobile screens */}
+          <div className="space-y-3 px-4 pb-5 md:hidden">
+            {memberPerformance.map((member) => (
+              <div
+                key={member.userId}
+                className="rounded-xl border border-slate-200 bg-white p-4"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 font-bold text-blue-700">
+                      {(member.userName || "U").charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-slate-800">
+                        {member.userName}
+                      </p>
+                      <p className="text-xs text-slate-400">ID: {member.userId}</p>
+                    </div>
+                  </div>
+                  <span className="shrink-0 text-sm font-bold text-blue-700">
+                    {Number(member.completionPercentage || 0).toFixed(1)}%
+                  </span>
+                </div>
+
+                <div className="mt-3">
+                  <ProgressBar percentage={member.completionPercentage} />
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {[
+                    ["Assigned", member.assignedTasks, "text-slate-700", "bg-slate-50"],
+                    ["Completed", member.completedTasks, "text-emerald-700", "bg-emerald-50"],
+                    ["In Progress", member.inProgressTasks, "text-blue-700", "bg-blue-50"],
+                    ["To Do", member.pendingTasks, "text-amber-700", "bg-amber-50"],
+                    ["Overdue", member.overdueTasks, "text-red-700", "bg-red-50"],
+                  ].map(([label, value, color, background]) => (
+                    <div key={label} className={`rounded-lg px-3 py-2 ${background}`}>
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                        {label}
+                      </p>
+                      <p className={`mt-1 text-base font-bold ${color}`}>
+                        {value ?? 0}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Full table for tablet and desktop */}
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full min-w-[900px] text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-500">
                 <tr>
                   <th className="px-6 py-4 font-semibold">
@@ -577,6 +650,7 @@ export default function ManagerDashboard() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
 

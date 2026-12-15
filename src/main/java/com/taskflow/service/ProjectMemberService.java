@@ -67,23 +67,38 @@ public class ProjectMemberService {
     }
 
     // Check whether the logged-in user can view project members
+
+    // Check whether the logged-in user can view project members
     private void checkProjectViewAccess(Project project) {
 
         String role = authenticatedUserService.getCurrentUserRole();
         Long currentUserId = authenticatedUserService.getCurrentUserId();
 
+        // Admin can view members of every project
         if ("ADMIN".equals(role)) {
             return;
         }
 
-        if ("PROJECT_MANAGER".equals(role)
-                && project.getCreatedBy().getId().equals(currentUserId)) {
-            return;
+        // Project Manager can view members of projects
+        // they created OR projects they belong to
+        if ("PROJECT_MANAGER".equals(role)) {
+
+            boolean isCreator = project.getCreatedBy().getId()
+                    .equals(currentUserId);
+
+            boolean isProjectMember =
+                    projectMemberRepository.existsByProject_IdAndUser_Id(
+                            project.getId(), currentUserId);
+
+            if (isCreator || isProjectMember) {
+                return;
+            }
         }
 
+        // Member can view members of projects they belong to
         if ("MEMBER".equals(role)
-                && projectMemberRepository
-                .existsByProject_IdAndUser_Id(project.getId(), currentUserId)) {
+                && projectMemberRepository.existsByProject_IdAndUser_Id(
+                project.getId(), currentUserId)) {
             return;
         }
 
