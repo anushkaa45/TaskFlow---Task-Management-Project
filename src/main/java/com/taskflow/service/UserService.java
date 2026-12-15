@@ -53,6 +53,7 @@ public class UserService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    // ADMIN ONLY ACCESS
     private void checkAdminAccess() {
 
         Authentication authentication =
@@ -70,6 +71,26 @@ public class UserService {
         }
     }
 
+    // ADMIN OR PROJECT MANAGER ACCESS
+    private void checkAdminOrManagerAccess() {
+
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null ||
+                !authentication.isAuthenticated() ||
+                !authentication.getAuthorities().stream()
+                        .anyMatch(authority ->
+                                authority.getAuthority().equals("ROLE_ADMIN") ||
+                                        authority.getAuthority().equals("ROLE_PROJECT_MANAGER"))) {
+
+            throw new AccessDeniedException(
+                    "Only ADMIN or PROJECT_MANAGER can perform this operation"
+            );
+        }
+    }
+
+    // Convert User entity to response DTO
     private UserResponseDTO mapToResponse(User user) {
 
         UserResponseDTO response = new UserResponseDTO(
@@ -80,7 +101,6 @@ public class UserService {
                 user.getCreatedAt()
         );
 
-        // Add profile photo URL only when a photo exists
         if (user.getProfilePhoto() != null &&
                 user.getProfilePhoto().length > 0) {
 
@@ -109,8 +129,6 @@ public class UserService {
         user.setEmail(requestDTO.getEmail());
         user.setPassword(passwordEncoder.encode(requestDTO.getPassword()));
         user.setRole(UserRole.MEMBER);
-
-        // Explicitly mark this account as a local account
         user.setAuthProvider(AuthProvider.LOCAL);
 
         User savedUser = userRepository.save(user);
@@ -118,10 +136,10 @@ public class UserService {
         return mapToResponse(savedUser);
     }
 
-    // Only ADMIN can view all users
+    // ADMIN AND PROJECT MANAGER: GET ALL USERS
     public List<UserResponseDTO> getAllUsers() {
 
-        checkAdminAccess();
+        checkAdminOrManagerAccess();
 
         return userRepository.findAll()
                 .stream()
@@ -129,7 +147,7 @@ public class UserService {
                 .collect(Collectors.toList());
     }
 
-    // Only ADMIN can view a user by ID
+    // ADMIN ONLY: GET USER BY ID
     public UserResponseDTO getUserById(Long id) {
 
         checkAdminAccess();
@@ -144,7 +162,7 @@ public class UserService {
         return mapToResponse(user);
     }
 
-    // Existing ADMIN user update
+    // ADMIN ONLY: UPDATE USER
     public UserResponseDTO updateUser(
             Long id,
             UserUpdateRequestDTO requestDTO) {
@@ -175,7 +193,7 @@ public class UserService {
         return mapToResponse(updatedUser);
     }
 
-    // Only ADMIN can delete a user
+    // ADMIN ONLY: DELETE USER
     public void deleteUser(Long id) {
 
         checkAdminAccess();
@@ -190,7 +208,7 @@ public class UserService {
         userRepository.delete(user);
     }
 
-    // Only ADMIN can search users by email
+    // ADMIN ONLY: GET USER BY EMAIL
     public UserResponseDTO getUserByEmail(String email) {
 
         checkAdminAccess();
@@ -205,7 +223,7 @@ public class UserService {
         return mapToResponse(user);
     }
 
-    // Get the currently authenticated user's profile
+    // GET CURRENT USER PROFILE
     @Transactional(readOnly = true)
     public UserResponseDTO getCurrentUserProfile(String email) {
 
@@ -219,7 +237,7 @@ public class UserService {
         return mapToResponse(user);
     }
 
-    // Update the currently authenticated user's own profile
+    // UPDATE CURRENT USER PROFILE
     @Transactional
     public UserResponseDTO updateCurrentUserProfile(
             String email,
@@ -239,7 +257,7 @@ public class UserService {
         return mapToResponse(updatedUser);
     }
 
-    // Upload or replace the current user's profile photo
+    // UPLOAD OR REPLACE PROFILE PHOTO
     @Transactional
     public UserResponseDTO uploadProfilePhoto(
             String email,
@@ -291,7 +309,7 @@ public class UserService {
         }
     }
 
-    // Remove the current user's profile photo
+    // REMOVE CURRENT USER PROFILE PHOTO
     @Transactional
     public UserResponseDTO removeProfilePhoto(String email) {
 
@@ -310,7 +328,7 @@ public class UserService {
         return mapToResponse(updatedUser);
     }
 
-    // Retrieve a user's profile photo
+    // GET USER PROFILE PHOTO
     @Transactional(readOnly = true)
     public ProfilePhotoData getProfilePhoto(Long userId) {
 
@@ -335,14 +353,14 @@ public class UserService {
         );
     }
 
-    // Response data for profile photo
+    // Profile photo response data
     public record ProfilePhotoData(
             byte[] data,
             String contentType
     ) {
     }
 
-    // Set password for the currently authenticated Google user
+    // SET PASSWORD FOR CURRENT GOOGLE USER
     public void setPasswordForCurrentUser(
             String email,
             String rawPassword) {
@@ -363,12 +381,12 @@ public class UserService {
         userRepository.save(user);
     }
 
+    // ADMIN ONLY: UPDATE USER ROLE
     @Transactional
     public UserResponseDTO updateUserRole(
             Long id,
             UserRole newRole) {
 
-        // Only ADMIN can change user roles
         checkAdminAccess();
 
         User user = userRepository.findById(id)
@@ -385,7 +403,7 @@ public class UserService {
         return mapToResponse(updatedUser);
     }
 
-
+    // ADMIN ONLY: RESET USER PASSWORD
     @Transactional
     public void resetUserPassword(Long id, String rawPassword) {
 
@@ -408,5 +426,4 @@ public class UserService {
 
         userRepository.save(user);
     }
-
 }

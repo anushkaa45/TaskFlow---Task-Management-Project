@@ -42,28 +42,37 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         final String authHeader =
                 request.getHeader("Authorization");
 
+        // DEBUG: Check incoming request
+        System.out.println("REQUEST: " + request.getRequestURI());
+        System.out.println("AUTH HEADER PRESENT: " + (authHeader != null));
+
         // Check whether the token exists
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        // Extract token
         String token = authHeader.substring(7);
 
         try {
-            // Extract email from token
             String email = jwtService.extractUsername(token);
 
-            // Authenticate only if not already authenticated
             if (email != null &&
                     SecurityContextHolder.getContext().getAuthentication() == null) {
 
                 UserDetails userDetails =
                         userDetailsService.loadUserByUsername(email);
 
-                // Validate token
                 if (jwtService.isTokenValid(token, userDetails)) {
+
+                    System.out.println("========== JWT DEBUG ==========");
+                    System.out.println("Authenticated Email: "
+                            + userDetails.getUsername());
+                    System.out.println("Authorities: "
+                            + userDetails.getAuthorities());
+                    System.out.println("Request URL: "
+                            + request.getRequestURI());
+                    System.out.println("================================");
 
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(
@@ -79,17 +88,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                     SecurityContextHolder.getContext()
                             .setAuthentication(authentication);
+
+                } else {
+                    System.out.println("JWT DEBUG: Token validation failed");
                 }
             }
 
         } catch (io.jsonwebtoken.JwtException |
                  IllegalArgumentException ex) {
 
-            // Invalid or expired token: do not authenticate the request
+            System.out.println("JWT DEBUG: Invalid or expired token");
             SecurityContextHolder.clearContext();
         }
 
         filterChain.doFilter(request, response);
     }
 }
-

@@ -33,7 +33,10 @@ public class AuthenticatedUserService {
 
         return userRepository.findByEmail(email)
                 .orElseThrow(() ->
-                        new IllegalStateException("Authenticated user not found"));
+                        new IllegalStateException(
+                                "Authenticated user not found"
+                        )
+                );
     }
 
     public Long getCurrentUserId() {

@@ -37,9 +37,7 @@ public class CustomUserDetailsService implements UserDetailsService {
                         )
                 );
 
-        // Google-only accounts do not have local passwords.
-        // Generate an unusable dummy password so Spring Security
-        // never receives a null password.
+        // Handle Google-only accounts
         String storedPassword = user.getPassword();
 
         if (storedPassword == null) {

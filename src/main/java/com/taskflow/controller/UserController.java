@@ -1,10 +1,9 @@
+
 package com.taskflow.controller;
 
 import com.taskflow.dto.request.*;
-
 import com.taskflow.dto.response.UserResponseDTO;
 import com.taskflow.dto.response.ErrorResponseDTO;
-
 import com.taskflow.service.UserService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -110,7 +109,6 @@ public class UserController {
                     responseCode = "201",
                     description = "User registered successfully"
             ),
-
             @ApiResponse(
                     responseCode = "400",
                     description = "Invalid registration data",
@@ -137,7 +135,6 @@ public class UserController {
                             }
                     )
             ),
-
             @ApiResponse(
                     responseCode = "409",
                     description = "Email already exists",
@@ -151,7 +148,6 @@ public class UserController {
                             )
                     )
             ),
-
             @ApiResponse(
                     responseCode = "500",
                     description = "Internal server error",
@@ -177,21 +173,19 @@ public class UserController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
-
     // =========================================================
-    // ADMIN: GET ALL USERS
+    // ADMIN AND PROJECT MANAGER: GET ALL USERS
     // =========================================================
 
     @Operation(
             summary = "Get all users",
-            description = "Retrieves all registered users. Only administrators can access this endpoint."
+            description = "Retrieves registered users. Administrators and project managers can access this endpoint."
     )
     @ApiResponses(value = {
             @ApiResponse(
                     responseCode = "200",
                     description = "Users retrieved successfully"
             ),
-
             @ApiResponse(
                     responseCode = "401",
                     description = "Authentication required",
@@ -202,10 +196,9 @@ public class UserController {
                             examples = @ExampleObject(value = EXAMPLE_401)
                     )
             ),
-
             @ApiResponse(
                     responseCode = "403",
-                    description = "Admin access required",
+                    description = "Access denied",
                     content = @Content(
                             schema = @Schema(
                                     implementation = ErrorResponseDTO.class
@@ -213,7 +206,6 @@ public class UserController {
                             examples = @ExampleObject(value = EXAMPLE_403)
                     )
             ),
-
             @ApiResponse(
                     responseCode = "500",
                     description = "Internal server error",
@@ -225,7 +217,7 @@ public class UserController {
                     )
             )
     })
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER')")
     @GetMapping
     public ResponseEntity<List<UserResponseDTO>> getAllUsers() {
 
@@ -234,7 +226,6 @@ public class UserController {
 
         return ResponseEntity.ok(users);
     }
-
 
     // =========================================================
     // ADMIN: GET USER BY ID
@@ -245,54 +236,19 @@ public class UserController {
             description = "Retrieves details of a specific user using their ID. Admin access required."
     )
     @ApiResponses(value = {
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "User retrieved successfully"
-            ),
-
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Authentication required",
-                    content = @Content(
-                            schema = @Schema(
-                                    implementation = ErrorResponseDTO.class
-                            ),
-                            examples = @ExampleObject(value = EXAMPLE_401)
-                    )
-            ),
-
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Admin access required",
-                    content = @Content(
-                            schema = @Schema(
-                                    implementation = ErrorResponseDTO.class
-                            ),
-                            examples = @ExampleObject(value = EXAMPLE_403)
-                    )
-            ),
-
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "User not found",
-                    content = @Content(
-                            schema = @Schema(
-                                    implementation = ErrorResponseDTO.class
-                            ),
-                            examples = @ExampleObject(value = EXAMPLE_404)
-                    )
-            ),
-
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Internal server error",
-                    content = @Content(
-                            schema = @Schema(
-                                    implementation = ErrorResponseDTO.class
-                            ),
-                            examples = @ExampleObject(value = EXAMPLE_500)
-                    )
-            )
+            @ApiResponse(responseCode = "200", description = "User retrieved successfully"),
+            @ApiResponse(responseCode = "401", description = "Authentication required",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = EXAMPLE_401))),
+            @ApiResponse(responseCode = "403", description = "Admin access required",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = EXAMPLE_403))),
+            @ApiResponse(responseCode = "404", description = "User not found",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = EXAMPLE_404))),
+            @ApiResponse(responseCode = "500", description = "Internal server error",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = EXAMPLE_500)))
     })
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/{id}")
@@ -305,7 +261,6 @@ public class UserController {
         return ResponseEntity.ok(user);
     }
 
-
     // =========================================================
     // ADMIN: UPDATE USER
     // =========================================================
@@ -315,81 +270,22 @@ public class UserController {
             description = "Updates an existing user's details. Only administrators can perform this operation."
     )
     @ApiResponses(value = {
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "User updated successfully"
-            ),
-
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Invalid user data",
-                    content = @Content(
-                            schema = @Schema(
-                                    implementation = ErrorResponseDTO.class
-                            ),
-                            examples = {
-                                    @ExampleObject(
-                                            name = "Validation Error",
-                                            value = EXAMPLE_400
-                                    ),
-                                    @ExampleObject(
-                                            name = "Invalid Request Body",
-                                            value = """
-                                                    {
-                                                      "timestamp": "2026-11-12T10:30:00",
-                                                      "status": 400,
-                                                      "error": "Bad Request",
-                                                      "message": "Invalid request body. Check your JSON values, dates, and enum fields."
-                                                    }
-                                                    """
-                                    )
-                            }
-                    )
-            ),
-
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Authentication required",
-                    content = @Content(
-                            schema = @Schema(
-                                    implementation = ErrorResponseDTO.class
-                            ),
-                            examples = @ExampleObject(value = EXAMPLE_401)
-                    )
-            ),
-
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Admin access required",
-                    content = @Content(
-                            schema = @Schema(
-                                    implementation = ErrorResponseDTO.class
-                            ),
-                            examples = @ExampleObject(value = EXAMPLE_403)
-                    )
-            ),
-
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "User not found",
-                    content = @Content(
-                            schema = @Schema(
-                                    implementation = ErrorResponseDTO.class
-                            ),
-                            examples = @ExampleObject(value = EXAMPLE_404)
-                    )
-            ),
-
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Internal server error",
-                    content = @Content(
-                            schema = @Schema(
-                                    implementation = ErrorResponseDTO.class
-                            ),
-                            examples = @ExampleObject(value = EXAMPLE_500)
-                    )
-            )
+            @ApiResponse(responseCode = "200", description = "User updated successfully"),
+            @ApiResponse(responseCode = "400", description = "Invalid user data",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = EXAMPLE_400))),
+            @ApiResponse(responseCode = "401", description = "Authentication required",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = EXAMPLE_401))),
+            @ApiResponse(responseCode = "403", description = "Admin access required",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = EXAMPLE_403))),
+            @ApiResponse(responseCode = "404", description = "User not found",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = EXAMPLE_404))),
+            @ApiResponse(responseCode = "500", description = "Internal server error",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = EXAMPLE_500)))
     })
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
@@ -403,7 +299,6 @@ public class UserController {
         return ResponseEntity.ok(updatedUser);
     }
 
-
     // =========================================================
     // ADMIN: DELETE USER
     // =========================================================
@@ -413,65 +308,28 @@ public class UserController {
             description = "Deletes an existing user account. Only administrators can perform this operation."
     )
     @ApiResponses(value = {
-            @ApiResponse(
-                    responseCode = "204",
-                    description = "User deleted successfully"
-            ),
-
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Authentication required",
-                    content = @Content(
-                            schema = @Schema(
-                                    implementation = ErrorResponseDTO.class
-                            ),
-                            examples = @ExampleObject(value = EXAMPLE_401)
-                    )
-            ),
-
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Admin access required",
-                    content = @Content(
-                            schema = @Schema(
-                                    implementation = ErrorResponseDTO.class
-                            ),
-                            examples = @ExampleObject(value = EXAMPLE_403)
-                    )
-            ),
-
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "User not found",
-                    content = @Content(
-                            schema = @Schema(
-                                    implementation = ErrorResponseDTO.class
-                            ),
-                            examples = @ExampleObject(value = EXAMPLE_404)
-                    )
-            ),
-
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Internal server error",
-                    content = @Content(
-                            schema = @Schema(
-                                    implementation = ErrorResponseDTO.class
-                            ),
-                            examples = @ExampleObject(value = EXAMPLE_500)
-                    )
-            )
+            @ApiResponse(responseCode = "204", description = "User deleted successfully"),
+            @ApiResponse(responseCode = "401", description = "Authentication required",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = EXAMPLE_401))),
+            @ApiResponse(responseCode = "403", description = "Admin access required",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = EXAMPLE_403))),
+            @ApiResponse(responseCode = "404", description = "User not found",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = EXAMPLE_404))),
+            @ApiResponse(responseCode = "500", description = "Internal server error",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = EXAMPLE_500)))
     })
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteUser(
-            @PathVariable Long id) {
+    public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
 
         userService.deleteUser(id);
 
         return ResponseEntity.noContent().build();
     }
-
 
     // =========================================================
     // ADMIN: GET USER BY EMAIL
@@ -482,63 +340,19 @@ public class UserController {
             description = "Searches for a registered user using their email address. Admin access required."
     )
     @ApiResponses(value = {
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "User retrieved successfully"
-            ),
-
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Authentication required",
-                    content = @Content(
-                            schema = @Schema(
-                                    implementation = ErrorResponseDTO.class
-                            ),
-                            examples = @ExampleObject(value = EXAMPLE_401)
-                    )
-            ),
-
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Admin access required",
-                    content = @Content(
-                            schema = @Schema(
-                                    implementation = ErrorResponseDTO.class
-                            ),
-                            examples = @ExampleObject(value = EXAMPLE_403)
-                    )
-            ),
-
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "User not found",
-                    content = @Content(
-                            schema = @Schema(
-                                    implementation = ErrorResponseDTO.class
-                            ),
-                            examples = @ExampleObject(
-                                    value = """
-                                            {
-                                              "timestamp": "2026-11-12T10:30:00",
-                                              "status": 404,
-                                              "error": "Not Found",
-                                              "message": "User not found with email: user@example.com"
-                                            }
-                                            """
-                            )
-                    )
-            ),
-
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Internal server error",
-                    content = @Content(
-                            schema = @Schema(
-                                    implementation = ErrorResponseDTO.class
-                            ),
-                            examples = @ExampleObject(value = EXAMPLE_500)
-                    )
-            )
+            @ApiResponse(responseCode = "200", description = "User retrieved successfully"),
+            @ApiResponse(responseCode = "401", description = "Authentication required",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = EXAMPLE_401))),
+            @ApiResponse(responseCode = "403", description = "Admin access required",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = EXAMPLE_403))),
+            @ApiResponse(responseCode = "404", description = "User not found",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = EXAMPLE_404))),
+            @ApiResponse(responseCode = "500", description = "Internal server error",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = EXAMPLE_500)))
     })
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/email/{email}")
@@ -550,7 +364,6 @@ public class UserController {
 
         return ResponseEntity.ok(user);
     }
-
 
     // =========================================================
     // CURRENT USER: GET OWN PROFILE
@@ -572,7 +385,6 @@ public class UserController {
 
         return ResponseEntity.ok(user);
     }
-
 
     // =========================================================
     // CURRENT USER: UPDATE OWN PROFILE
@@ -596,7 +408,6 @@ public class UserController {
 
         return ResponseEntity.ok(updatedUser);
     }
-
 
     // =========================================================
     // CURRENT USER: UPLOAD OR CHANGE PROFILE PHOTO
@@ -624,7 +435,6 @@ public class UserController {
         return ResponseEntity.ok(updatedUser);
     }
 
-
     // =========================================================
     // CURRENT USER: REMOVE PROFILE PHOTO
     // =========================================================
@@ -645,7 +455,6 @@ public class UserController {
 
         return ResponseEntity.ok(updatedUser);
     }
-
 
     // =========================================================
     // GET PROFILE PHOTO BY USER ID
@@ -673,7 +482,6 @@ public class UserController {
                 .body(photo.data());
     }
 
-
     // =========================================================
     // GOOGLE USER: SET PASSWORD
     // =========================================================
@@ -693,7 +501,6 @@ public class UserController {
 
         return ResponseEntity.noContent().build();
     }
-
 
     // =========================================================
     // ADMIN: UPDATE USER ROLE
@@ -718,6 +525,10 @@ public class UserController {
         return ResponseEntity.ok(updatedUser);
     }
 
+    // =========================================================
+    // ADMIN: RESET USER PASSWORD
+    // =========================================================
+
     @Operation(
             summary = "Reset user password",
             description = "Allows an administrator to reset an existing user's password."
@@ -735,5 +546,4 @@ public class UserController {
 
         return ResponseEntity.noContent().build();
     }
-
 }
