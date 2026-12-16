@@ -370,7 +370,7 @@ export default function Projects() {
   };
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-6 pb-6">
 
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -387,7 +387,7 @@ export default function Projects() {
         {canManage && (
           <button
             onClick={openCreateModal}
-            className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 font-medium text-white shadow-sm transition hover:bg-indigo-700"
+            className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-medium text-white shadow-sm transition hover:bg-blue-700"
           >
             <Plus size={19} />
             Create Project
@@ -414,23 +414,24 @@ export default function Projects() {
         ].map(([title, count]) => (
           <div
             key={title}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+            className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_3px_14px_rgba(15,23,42,0.04)] transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md"
           >
-            <p className="text-sm text-slate-500">{title}</p>
-
-            <p className="mt-2 text-3xl font-bold text-slate-900">
-              {count}
-            </p>
+            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-inset ring-blue-100">
+              <FolderKanban size={20} />
+            </div>
+            <p className="text-sm font-medium text-slate-500">{title}</p>
+            <p className="mt-1 text-3xl font-bold text-slate-900">{count}</p>
           </div>
         ))}
       </div>
 
       {/* Search and Filter */}
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <div className="relative flex-1">
+      <div className="rounded-2xl border border-blue-100/80 bg-sky-50/40 p-4 shadow-[0_3px_14px_rgba(15,23,42,0.035)] sm:p-5">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="relative min-w-0 flex-1">
           <Search
             size={19}
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-500"
           />
 
           <input
@@ -438,14 +439,14 @@ export default function Projects() {
             placeholder="Search projects..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 outline-none focus:border-indigo-500"
+            className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
           />
         </div>
 
         <select
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          className="rounded-xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-indigo-500"
+          className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100 lg:w-52"
         >
           <option value="ALL">All Statuses</option>
 
@@ -458,11 +459,31 @@ export default function Projects() {
 
         <button
           onClick={fetchProjects}
-          className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-600 hover:bg-slate-50"
+          disabled={loading}
+          className="flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <RefreshCw size={17} />
+          <RefreshCw size={17} className={loading ? "animate-spin" : ""} />
           Refresh
         </button>
+        </div>
+        <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
+          <p className="text-xs text-slate-500">
+            Showing <span className="font-semibold text-slate-700">{filteredProjects.length}</span> of{" "}
+            <span className="font-semibold text-slate-700">{projects.length}</span> projects
+          </p>
+          {(search || filter !== "ALL") && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setFilter("ALL");
+              }}
+              className="text-xs font-semibold text-blue-600 transition hover:text-blue-700"
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Error */}
@@ -480,12 +501,21 @@ export default function Projects() {
       )}
 
       {/* Projects */}
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900">Your Projects</h2>
+          <p className="mt-1 text-sm text-slate-500">Projects you are currently working on.</p>
+        </div>
+        <span className="rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
+          {filteredProjects.length} {filteredProjects.length === 1 ? "Project" : "Projects"}
+        </span>
+      </div>
       {loading ? (
         <div className="rounded-2xl bg-white p-12 text-center text-slate-500">
           Loading projects...
         </div>
       ) : filteredProjects.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+        <div className="rounded-2xl border border-dashed border-blue-200 bg-sky-50/30 p-12 text-center">
           <FolderKanban
             size={42}
             className="mx-auto text-slate-400"
@@ -504,7 +534,7 @@ export default function Projects() {
           {canManage && projects.length === 0 && (
             <button
               onClick={openCreateModal}
-              className="mt-5 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-medium text-white hover:bg-indigo-700"
+              className="mt-5 rounded-xl bg-blue-600 px-5 py-3 text-sm font-medium text-white hover:bg-blue-700"
             >
               Create your first project
             </button>
@@ -515,10 +545,10 @@ export default function Projects() {
           {filteredProjects.map((project) => (
             <div
               key={project.id}
-              className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+              className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm transition duration-200 hover:border-slate-300 hover:shadow-md"
             >
               <div className="flex items-start justify-between gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-inset ring-blue-100">
                   <FolderKanban size={22} />
                 </div>
 
@@ -532,7 +562,7 @@ export default function Projects() {
                 </span>
               </div>
 
-              <h2 className="mt-5 text-lg font-bold text-slate-900">
+              <h2 className="mt-5 text-lg font-bold text-sky-700">
                 {project.name}
               </h2>
 
@@ -540,7 +570,7 @@ export default function Projects() {
                 {project.description}
               </p>
 
-              <div className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-sm text-slate-500">
+              <div className="mt-5 space-y-2 rounded-xl border border-slate-100 bg-slate-50/80 p-3 text-sm text-slate-500">
                 <div className="flex items-center gap-2">
                   <CalendarDays size={16} />
                   Start: {project.startDate || "Not specified"}
@@ -556,7 +586,7 @@ export default function Projects() {
                 <div className="mt-5 flex gap-3">
                   <button
                     onClick={() => openEditModal(project)}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-indigo-200 py-2 text-sm font-medium text-indigo-600 hover:bg-indigo-50"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-blue-200 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50"
                   >
                     <Pencil size={16} />
                     Edit
@@ -579,7 +609,7 @@ export default function Projects() {
       {/* Create / Edit Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/50 p-4">
-          <div className="my-auto max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+          <div className="my-auto max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
 
             {/* Modal Header */}
             <div className="mb-6 flex items-center justify-between">
@@ -612,7 +642,7 @@ export default function Projects() {
                   value={form.name}
                   onChange={handleChange}
                   placeholder="Enter project name"
-                  className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500"
+                  className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500"
                 />
               </div>
 
@@ -628,7 +658,7 @@ export default function Projects() {
                   onChange={handleChange}
                   rows={3}
                   placeholder="Describe your project"
-                  className="w-full resize-none rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500"
+                  className="w-full resize-none rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500"
                 />
               </div>
 
@@ -644,7 +674,7 @@ export default function Projects() {
                     name="startDate"
                     value={form.startDate}
                     onChange={handleChange}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-3 outline-none focus:border-indigo-500"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-3 outline-none focus:border-blue-500"
                   />
                 </div>
 
@@ -660,7 +690,7 @@ export default function Projects() {
                     name="endDate"
                     value={form.endDate}
                     onChange={handleChange}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-3 outline-none focus:border-indigo-500"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-3 outline-none focus:border-blue-500"
                   />
                 </div>
               </div>
@@ -675,7 +705,7 @@ export default function Projects() {
                   name="status"
                   value={form.status}
                   onChange={handleChange}
-                  className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500"
+                  className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500"
                 >
                   {STATUSES.map((status) => (
                     <option key={status} value={status}>
@@ -687,11 +717,11 @@ export default function Projects() {
 
               {/* Select Multiple Members - Create Only */}
               {!editingProject && canManage && (
-                <div className="mt-6 rounded-2xl border border-indigo-100 bg-indigo-50/50 p-5">
+                <div className="mt-6 rounded-2xl border border-blue-100 bg-sky-50/60 p-5">
                   <div className="mb-4 flex items-center justify-between gap-3">
                     <div>
                       <h3 className="flex items-center gap-2 text-base font-bold text-slate-800">
-                        <Users size={19} className="text-indigo-600" />
+                        <Users size={19} className="text-blue-600" />
                         Add Project Members
                       </h3>
                       <p className="mt-1 text-xs text-slate-500">
@@ -699,7 +729,7 @@ export default function Projects() {
                       </p>
                     </div>
 
-                    <span className="shrink-0 rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">
+                    <span className="shrink-0 rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">
                       {selectedCreateMemberIds.length} Selected
                     </span>
                   </div>
@@ -724,8 +754,8 @@ export default function Projects() {
                             key={availableUser.id}
                             className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${
                               isSelected
-                                ? "border-indigo-300 bg-indigo-50"
-                                : "border-slate-200 bg-white hover:border-indigo-200"
+                                ? "border-blue-300 bg-blue-50"
+                                : "border-slate-200 bg-white hover:border-blue-200"
                             }`}
                           >
                             <input
@@ -740,10 +770,10 @@ export default function Projects() {
                                     : previous.filter((id) => id !== userId)
                                 );
                               }}
-                              className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                              className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-indigo-500"
                             />
 
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700">
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-700">
                               {availableUser.name?.charAt(0)?.toUpperCase() || "U"}
                             </div>
 
@@ -766,7 +796,7 @@ export default function Projects() {
                   )}
 
                   {selectedCreateMemberIds.length > 0 && (
-                    <p className="mt-3 text-xs font-medium text-indigo-700">
+                    <p className="mt-3 text-xs font-medium text-blue-700">
                       {selectedCreateMemberIds.length} member(s) will be added after project creation.
                     </p>
                   )}
@@ -786,7 +816,7 @@ export default function Projects() {
                   <div className="mb-4 flex items-center justify-between">
                     <div>
                       <h3 className="flex items-center gap-2 text-base font-bold text-slate-800">
-                        <Users size={19} className="text-indigo-600" />
+                        <Users size={19} className="text-blue-600" />
                         Manage Project Members
                       </h3>
 
@@ -795,7 +825,7 @@ export default function Projects() {
                       </p>
                     </div>
 
-                    <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">
+                    <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">
                       {members.length} Members
                     </span>
                   </div>
@@ -815,7 +845,7 @@ export default function Projects() {
                         <p className="text-sm font-semibold text-slate-700">
                           Available Users
                         </p>
-                        <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">
+                        <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">
                           {selectedEditMemberIds.length} Selected
                         </span>
                       </div>
@@ -830,8 +860,8 @@ export default function Projects() {
                               key={availableUser.id}
                               className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${
                                 isSelected
-                                  ? "border-indigo-300 bg-indigo-50"
-                                  : "border-slate-200 bg-white hover:border-indigo-200"
+                                  ? "border-blue-300 bg-blue-50"
+                                  : "border-slate-200 bg-white hover:border-blue-200"
                               } ${memberActionLoading ? "cursor-not-allowed opacity-60" : ""}`}
                             >
                               <input
@@ -845,10 +875,10 @@ export default function Projects() {
                                       : previous.filter((id) => id !== userId)
                                   );
                                 }}
-                                className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                                className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-indigo-500"
                               />
 
-                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700">
+                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-700">
                                 {availableUser.name?.charAt(0)?.toUpperCase() || "U"}
                               </div>
 
@@ -873,7 +903,7 @@ export default function Projects() {
                         type="button"
                         onClick={handleAddMembers}
                         disabled={selectedEditMemberIds.length === 0 || memberActionLoading}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <UserPlus size={17} />
                         {memberActionLoading
@@ -930,7 +960,7 @@ export default function Projects() {
                             className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3"
                           >
                             <div className="flex min-w-0 items-center gap-3">
-                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-700">
                                 {member.name?.charAt(0)?.toUpperCase() || "U"}
                               </div>
 
@@ -980,7 +1010,7 @@ export default function Projects() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+                  className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
                 >
                   {saving
                     ? "Saving..."

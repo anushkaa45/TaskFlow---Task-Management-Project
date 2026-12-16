@@ -38,7 +38,7 @@ const initialForm = {
 };
 
 const inputClass =
-  "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
+  "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
 
 const getLocalDate = () => {
   const now = new Date();
@@ -459,7 +459,7 @@ export default function Tasks() {
 
   const statusStyles = {
     TODO: "bg-orange-50 text-orange-700",
-    IN_PROGRESS: "bg-indigo-50 text-indigo-700",
+    IN_PROGRESS: "bg-blue-50 text-blue-700",
     COMPLETED: "bg-emerald-50 text-emerald-700",
   };
 
@@ -536,12 +536,12 @@ export default function Tasks() {
       return "bg-emerald-100 text-emerald-600";
     }
     if (action?.includes("ASSIGNED")) {
-      return "bg-violet-100 text-violet-600";
+      return "bg-sky-100 text-sky-600";
     }
     if (action?.includes("STATUS")) {
       return "bg-amber-100 text-amber-600";
     }
-    return "bg-indigo-100 text-indigo-600";
+    return "bg-blue-100 text-blue-600";
   };
 
   // Format comment date and time.
@@ -793,7 +793,7 @@ export default function Tasks() {
         {canManageTasks && (
           <button
             onClick={openCreateModal}
-            className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-md shadow-indigo-200 transition hover:bg-indigo-700"
+            className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-md shadow-blue-200 transition hover:bg-blue-700"
           >
             <Plus size={18} />
             Create Task
@@ -816,10 +816,10 @@ export default function Tasks() {
       )}
 
       {/* Tasks Card */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_8px_30px_rgba(15,23,42,0.045)] sm:p-6">
 
-        <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+        <div className="mb-6 flex items-center gap-3 border-b border-slate-100 pb-5">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
             <ListTodo size={22} />
           </div>
 
@@ -835,7 +835,7 @@ export default function Tasks() {
         </div>
 
         {/* Search and advanced task filters */}
-        <div className="mb-5 space-y-3">
+        <div className="mb-6 space-y-4 rounded-2xl border border-slate-100 bg-slate-50/70 p-4 sm:p-5">
           <div className="relative">
             <Search
               size={18}
@@ -846,7 +846,7 @@ export default function Tasks() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search by task title, description, project, or assignee..."
-              className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             />
           </div>
 
@@ -912,7 +912,7 @@ export default function Tasks() {
                 sortBy === "NEWEST" &&
                 !overdueOnly
               }
-              className="rounded-lg px-3 py-2 text-sm font-semibold text-indigo-600 transition hover:bg-indigo-50 disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent"
+              className="rounded-lg px-3 py-2 text-sm font-semibold text-blue-600 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent"
             >
               Clear filters
             </button>
@@ -941,7 +941,7 @@ export default function Tasks() {
             {canManageTasks && (
               <button
                 onClick={openCreateModal}
-                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
               >
                 <Plus size={16} />
                 Create Task
@@ -962,7 +962,7 @@ export default function Tasks() {
             <button
               type="button"
               onClick={clearTaskFilters}
-              className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
+              className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
             >
               Clear filters
             </button>
@@ -973,14 +973,14 @@ export default function Tasks() {
             {filteredTasks.map((task) => (
               <div
                 key={task.id}
-                className="rounded-xl border border-slate-100 p-5 transition hover:border-indigo-200 hover:shadow-sm"
+                className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,0.035)] transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-[0_10px_24px_rgba(37,99,235,0.07)] sm:p-5"
               >
                 <div className="flex items-start justify-between gap-3">
 
                   {/* Task details */}
                   <div className="flex min-w-0 items-start gap-3">
 
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-inset ring-blue-100">
                       <ListTodo size={20} />
                     </div>
 
@@ -992,7 +992,7 @@ export default function Tasks() {
                           <button
                             type="button"
                             onClick={() => openDetailsModal(task)}
-                            className="rounded text-left font-bold text-indigo-700 hover:underline focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                            className="rounded text-left font-bold text-blue-700 hover:underline focus:outline-none focus:ring-2 focus:ring-blue-300"
                             aria-label={`View details for ${task.title}`}
                           >
                             {task.title}
@@ -1054,7 +1054,7 @@ export default function Tasks() {
                     <details className="task-menu group relative shrink-0">
                       <summary
                         title="Task options"
-                        className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-indigo-600 [&::-webkit-details-marker]:hidden"
+                        className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-blue-600 [&::-webkit-details-marker]:hidden"
                       >
                         <MoreVertical size={20} />
                       </summary>
@@ -1067,7 +1067,7 @@ export default function Tasks() {
                               closeTaskMenu(e);
                               openEditModal(task);
                             }}
-                            className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-600"
+                            className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-blue-50 hover:text-blue-600"
                           >
                             <Pencil size={15} />
                             Edit Task
@@ -1080,7 +1080,7 @@ export default function Tasks() {
                               closeTaskMenu(e);
                               openEditModal(task);
                             }}
-                            className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-600"
+                            className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-blue-50 hover:text-blue-600"
                           >
                             <Pencil size={15} />
                             Update Status
@@ -1130,7 +1130,7 @@ export default function Tasks() {
                   <button
                     type="button"
                     onClick={() => toggleTaskComments(task.id)}
-                    className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-indigo-600 transition hover:bg-indigo-50"
+                    className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-blue-600 transition hover:bg-blue-50"
                   >
                     <MessageCircle size={17} />
                     {expandedCommentsTaskId === task.id
@@ -1139,12 +1139,12 @@ export default function Tasks() {
                   </button>
 
                   {expandedCommentsTaskId === task.id && (
-                    <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <div className="mt-3 rounded-xl border border-slate-200/80 bg-slate-50/80 p-4">
                       <div className="mb-4 flex items-center justify-between gap-3">
                         <h4 className="font-bold text-slate-800">
                           Task Discussion
                         </h4>
-                        <span className="rounded-full bg-indigo-100 px-2.5 py-1 text-xs font-semibold text-indigo-700">
+                        <span className="rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-700">
                           {comments.length} {comments.length === 1 ? "comment" : "comments"}
                         </span>
                       </div>
@@ -1163,7 +1163,7 @@ export default function Tasks() {
                           placeholder="Write your comment..."
                           rows={3}
                           maxLength={2000}
-                          className="w-full resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                          className="w-full resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                         />
 
                         <div className="mt-2 flex items-center justify-between gap-3">
@@ -1175,7 +1175,7 @@ export default function Tasks() {
                             type="button"
                             onClick={() => handleAddComment(task.id)}
                             disabled={commentActionLoading || !commentText.trim()}
-                            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             {commentActionLoading ? (
                               <Loader2 size={15} className="animate-spin" />
@@ -1216,7 +1216,7 @@ export default function Tasks() {
                               >
                                 <div className="flex items-start justify-between gap-3">
                                   <div className="flex min-w-0 items-center gap-2">
-                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700">
+                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-700">
                                       {comment.userName?.trim()?.charAt(0)?.toUpperCase() || "U"}
                                     </div>
 
@@ -1236,7 +1236,7 @@ export default function Tasks() {
                                       title="Edit comment"
                                       onClick={() => startEditComment(comment)}
                                       disabled={commentActionLoading}
-                                      className="rounded-lg p-2 text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-600 disabled:opacity-40"
+                                      className="rounded-lg p-2 text-slate-400 transition hover:bg-blue-50 hover:text-blue-600 disabled:opacity-40"
                                     >
                                       <Pencil size={15} />
                                     </button>
@@ -1260,7 +1260,7 @@ export default function Tasks() {
                                       onChange={(e) => setEditingCommentText(e.target.value)}
                                       maxLength={2000}
                                       rows={3}
-                                      className="w-full resize-none rounded-lg border border-slate-200 p-3 text-sm text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                                      className="w-full resize-none rounded-lg border border-slate-200 p-3 text-sm text-slate-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                                     />
 
                                     <div className="mt-2 flex justify-end gap-2">
@@ -1277,7 +1277,7 @@ export default function Tasks() {
                                         type="button"
                                         onClick={() => handleUpdateComment(comment.id)}
                                         disabled={commentActionLoading || !editingCommentText.trim()}
-                                        className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+                                        className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
                                       >
                                         {commentActionLoading ? "Saving..." : "Save Changes"}
                                       </button>
@@ -1311,7 +1311,7 @@ export default function Tasks() {
                   <button
                     type="button"
                     onClick={() => toggleTaskActivities(task.id)}
-                    className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-indigo-50 hover:text-indigo-600"
+                    className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-blue-50 hover:text-blue-600"
                   >
                     <History size={17} />
                     {expandedActivityTaskId === task.id
@@ -1320,7 +1320,7 @@ export default function Tasks() {
                   </button>
 
                   {expandedActivityTaskId === task.id && (
-                    <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <div className="mt-3 rounded-xl border border-slate-200/80 bg-slate-50/80 p-4">
                       <div className="mb-4 flex items-center justify-between gap-3">
                         <div>
                           <h4 className="font-bold text-slate-800">
@@ -1330,7 +1330,7 @@ export default function Tasks() {
                             Recent changes and actions for this task
                           </p>
                         </div>
-                        <span className="rounded-full bg-indigo-100 px-2.5 py-1 text-xs font-semibold text-indigo-700">
+                        <span className="rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-700">
                           {taskActivities.length}{" "}
                           {taskActivities.length === 1 ? "activity" : "activities"}
                         </span>
@@ -1355,10 +1355,10 @@ export default function Tasks() {
                           </p>
                         </div>
                       ) : (
-                        <div className="relative ml-2 space-y-4 border-l-2 border-indigo-100 pl-5">
+                        <div className="relative ml-2 space-y-4 border-l-2 border-blue-100 pl-5">
                           {taskActivities.map((activity) => (
                             <div key={activity.id} className="relative">
-                              <span className="absolute -left-[1.72rem] top-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-indigo-100 text-indigo-600 shadow-sm">
+                              <span className="absolute -left-[1.72rem] top-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-blue-100 text-blue-600 shadow-sm">
                                 <Clock3 size={12} />
                               </span>
 
@@ -1473,7 +1473,7 @@ export default function Tasks() {
               </div>
 
               <div className="flex items-start gap-3 rounded-xl border border-slate-100 p-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
                   <FolderKanban size={19} />
                 </div>
                 <div>
@@ -1485,7 +1485,7 @@ export default function Tasks() {
               </div>
 
               <div className="flex items-start gap-3 rounded-xl border border-slate-100 p-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600">
                   <User size={19} />
                 </div>
                 <div>
@@ -1515,7 +1515,7 @@ export default function Tasks() {
                 <button
                   type="button"
                   onClick={closeDetailsModal}
-                  className="w-full rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-indigo-700"
+                  className="w-full rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-700"
                 >
                   Close
                 </button>
@@ -1535,7 +1535,7 @@ export default function Tasks() {
             <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-4 sm:px-6 sm:py-5">
 
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
                   {modalMode === "create" ? (
                     <ClipboardList size={22} />
                   ) : (
@@ -1804,7 +1804,7 @@ export default function Tasks() {
                     membersLoading ||
                     (modalMode === "create" && projects.length === 0)
                   }
-                  className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-indigo-200 transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-blue-200 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {formLoading ? (
                     <>
