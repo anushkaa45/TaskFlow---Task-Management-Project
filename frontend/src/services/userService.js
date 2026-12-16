@@ -1,6 +1,13 @@
+
 import api from "./api";
 
 const userService = {
+  // Register a new MEMBER account
+  register: async (userData) => {
+    const response = await api.post("/users/register", userData);
+    return response.data;
+  },
+
   // Get currently logged-in user's profile
   getCurrentUser: async () => {
     const response = await api.get("/users/me");

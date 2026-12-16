@@ -35,7 +35,11 @@ export function AuthProvider({ children }) {
       console.error("Failed to fetch current user:", error);
 
       setUser(null);
-      localStorage.removeItem("taskflow_token");
+
+      // Remove token only if authentication is invalid or expired
+      if (error.response?.status === 401) {
+        localStorage.removeItem("taskflow_token");
+      }
 
       return null;
     } finally {

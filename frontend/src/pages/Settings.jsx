@@ -355,18 +355,18 @@ export default function SettingsPage() {
       <div className="flex min-h-[400px] items-center justify-center">
         <Loader2
           size={32}
-          className="animate-spin text-indigo-600"
+          className="animate-spin text-sky-700"
         />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6 pb-8">
 
       {/* Heading */}
       <div className="flex items-center gap-3">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-700">
           <Settings size={25} />
         </div>
 
@@ -415,7 +415,7 @@ export default function SettingsPage() {
           {/* Profile Photo */}
           <div className="flex flex-col items-center gap-3 sm:items-start">
 
-            <div className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-3xl font-extrabold text-white shadow-md">
+            <div className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-sky-600 text-3xl font-extrabold text-white shadow-md">
 
               {displayPhoto ? (
                 <img
@@ -441,7 +441,7 @@ export default function SettingsPage() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading || removing}
-              className="flex items-center gap-2 rounded-lg border border-indigo-200 px-3 py-2 text-sm font-semibold text-indigo-600 transition hover:bg-indigo-50 disabled:opacity-50"
+              className="flex items-center gap-2 rounded-lg border border-sky-200 px-3 py-2 text-sm font-semibold text-sky-700 transition hover:bg-sky-50 disabled:opacity-50"
             >
               <Camera size={16} />
               Choose Photo
@@ -460,7 +460,7 @@ export default function SettingsPage() {
               {userEmail}
             </p>
 
-            <span className="mt-3 inline-flex rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">
+            <span className="mt-3 inline-flex rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-sky-800">
               {userRole}
             </span>
 
@@ -475,7 +475,7 @@ export default function SettingsPage() {
                   type="button"
                   onClick={handleUploadPhoto}
                   disabled={uploading}
-                  className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+                  className="flex items-center gap-2 rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-700 disabled:opacity-50"
                 >
                   {uploading ? (
                     <Loader2
@@ -551,7 +551,7 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={handleEdit}
-              className="flex items-center gap-2 rounded-lg border border-indigo-200 px-4 py-2 text-sm font-semibold text-indigo-600 transition hover:bg-indigo-50"
+              className="flex items-center gap-2 rounded-lg border border-sky-200 px-4 py-2 text-sm font-semibold text-sky-700 transition hover:bg-sky-50"
             >
               <Pencil size={16} />
               Edit Profile
@@ -563,7 +563,7 @@ export default function SettingsPage() {
         <div className="grid gap-5 sm:grid-cols-2">
 
           {/* Full Name */}
-          <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
+          <div className="rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-sky-100">
 
             <div className="flex items-center gap-2 text-slate-500">
               <UserRound size={18} />
@@ -580,7 +580,7 @@ export default function SettingsPage() {
                 onChange={(event) => setName(event.target.value)}
                 maxLength={100}
                 placeholder="Enter your full name"
-                className="mt-3 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-semibold text-slate-800 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                className="mt-3 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-semibold text-slate-800 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
               />
             ) : (
               <p className="mt-3 font-semibold text-slate-800">
@@ -591,7 +591,7 @@ export default function SettingsPage() {
           </div>
 
           {/* Email */}
-          <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
+          <div className="rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-sky-100">
 
             <div className="flex items-center gap-2 text-slate-500">
               <Mail size={18} />
@@ -608,7 +608,7 @@ export default function SettingsPage() {
           </div>
 
           {/* Role */}
-          <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
+          <div className="rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-sky-100">
 
             <div className="flex items-center gap-2 text-slate-500">
               <ShieldCheck size={18} />
@@ -625,7 +625,7 @@ export default function SettingsPage() {
           </div>
 
           {/* Workspace */}
-          <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
+          <div className="rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-sky-100">
 
             <div className="flex items-center gap-2 text-slate-500">
               <BriefcaseBusiness size={18} />
@@ -661,7 +661,7 @@ export default function SettingsPage() {
               type="button"
               onClick={handleSaveProfile}
               disabled={saving}
-              className="flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+              className="flex items-center gap-2 rounded-lg bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-700 disabled:opacity-50"
             >
               {saving ? (
                 <Loader2
@@ -681,19 +681,19 @@ export default function SettingsPage() {
       </div>
 
       {/* Information */}
-      <div className="flex items-start gap-3 rounded-xl border border-indigo-100 bg-indigo-50 p-4">
+      <div className="flex items-start gap-3 rounded-xl border border-sky-100 bg-sky-50 p-4">
 
         <Info
           size={20}
-          className="mt-0.5 shrink-0 text-indigo-600"
+          className="mt-0.5 shrink-0 text-sky-700"
         />
 
         <div>
-          <h3 className="text-sm font-bold text-indigo-900">
+          <h3 className="text-sm font-bold text-sky-900">
             Account Information
           </h3>
 
-          <p className="mt-1 text-sm leading-6 text-indigo-800">
+          <p className="mt-1 text-sm leading-6 text-sky-800">
             You can update your profile name and profile
             photo here. Your email address and account
             role are managed by the workspace.

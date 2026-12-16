@@ -69,7 +69,7 @@ const actionStyles = {
   },
   TASK_STATUS_CHANGED: {
     label: "Status Changed",
-    color: "bg-indigo-50 text-indigo-700 ring-indigo-100",
+    color: "bg-blue-50 text-blue-700 ring-blue-100",
     icon: RefreshCw,
     iconColor: "text-blue-600",
     iconBg: "bg-blue-50",
@@ -104,6 +104,41 @@ const actionStyles = {
   },
 };
 
+function getMonthKey(dateValue) {
+  const date = new Date(dateValue);
+  if (Number.isNaN(date.getTime())) return "Unknown month";
+  return date.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+}
+
+function getWeekLabel(dateValue) {
+  const date = new Date(dateValue);
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+  const week = Math.ceil(date.getDate() / 7);
+  return `Week ${week}`;
+}
+
+function groupActivities(activities) {
+  const months = new Map();
+
+  activities.forEach((activity) => {
+    const monthKey = getMonthKey(activity.createdAt);
+    if (!months.has(monthKey)) months.set(monthKey, new Map());
+
+    const weeks = months.get(monthKey);
+    const weekKey = getWeekLabel(activity.createdAt);
+    if (!weeks.has(weekKey)) weeks.set(weekKey, []);
+    weeks.get(weekKey).push(activity);
+  });
+
+  return Array.from(months.entries()).map(([month, weeks]) => ({
+    month,
+    weeks: Array.from(weeks.entries()).map(([week, items]) => ({
+      week,
+      items,
+    })),
+  }));
+}
+
 function ActivityLogs() {
   const [activities, setActivities] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -130,6 +165,8 @@ function ActivityLogs() {
       setLoading(false);
     }
   };
+
+  const groupedActivities = groupActivities(activities);
 
   const formatDate = (date) => {
     if (!date) return "Date unavailable";
@@ -176,7 +213,7 @@ function ActivityLogs() {
 
       {/* Summary */}
       <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_3px_14px_rgba(15,23,42,0.04)] transition hover:border-blue-100 hover:shadow-md">
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-slate-500">
               Total Activities
@@ -193,7 +230,7 @@ function ActivityLogs() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_3px_14px_rgba(15,23,42,0.04)] transition hover:border-blue-100 hover:shadow-md">
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-slate-500">
               Latest Activity
@@ -271,76 +308,105 @@ function ActivityLogs() {
             </span>
           </div>
 
-          <div className="space-y-4">
-            {activities.map((activity) => {
-              const style = actionStyles[activity.action] || {
-                label:
-                  activity.action?.replaceAll("_", " ") || "Activity",
-                color: "bg-slate-100 text-slate-700 ring-slate-200",
-                icon: Activity,
-                iconColor: "text-slate-600",
-                iconBg: "bg-slate-100",
-              };
-              const Icon = style.icon;
-
-              return (
-                <article
-                  key={activity.id}
-                  className="flex min-w-0 items-start gap-3 rounded-xl border border-slate-200/80 bg-white p-4 transition duration-200 hover:border-blue-200 hover:bg-blue-50/20 hover:shadow-sm sm:gap-4 sm:p-5"
-                >
-                  {/* Standalone activity icon - no connecting timeline */}
-                  <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${style.iconBg} ${style.iconColor} ring-1 ring-inset ring-black/[0.03]`}
-                  >
-                    <Icon size={18} strokeWidth={2} />
+          <div className="space-y-8">
+            {groupedActivities.map((monthGroup) => (
+              <section key={monthGroup.month}>
+                <div className="mb-4 flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-inset ring-blue-100">
+                    <CalendarClock size={17} />
                   </div>
+                  <h3 className="text-base font-bold text-slate-900">
+                    {monthGroup.month}
+                  </h3>
+                  <div className="h-px flex-1 bg-slate-100" />
+                </div>
 
-                  {/* Independent horizontal activity card */}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                      <span
-                        className={`w-fit rounded-md px-2.5 py-1 text-[11px] font-bold tracking-wide ring-1 ring-inset ${style.color}`}
-                      >
-                        {style.label}
-                      </span>
-
-                      <span className="text-xs font-medium tabular-nums text-slate-400">
-                        {formatDate(activity.createdAt)}
-                      </span>
-                    </div>
-
-                    <p className="mt-3 break-words text-sm font-semibold leading-6 text-slate-800 sm:text-base">
-                      {activity.description}
-                    </p>
-
-                    <p className="mt-2 text-sm text-slate-500">
-                      Performed by{" "}
-                      <span className="font-semibold text-slate-700">
-                        {activity.performedByName || "Unknown user"}
-                      </span>
-                    </p>
-
-                    {(activity.projectName || activity.taskTitle) && (
-                      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
-                        {activity.projectName && (
-                          <span className="inline-flex items-center gap-1.5">
-                            <FolderPlus size={13} className="text-slate-400" />
-                            Project: {activity.projectName}
-                          </span>
-                        )}
-
-                        {activity.taskTitle && (
-                          <span className="inline-flex items-center gap-1.5">
-                            <ClipboardCheck size={13} className="text-slate-400" />
-                            Task: {activity.taskTitle}
-                          </span>
-                        )}
+                <div className="space-y-5 pl-0 sm:pl-12">
+                  {monthGroup.weeks.map((weekGroup) => (
+                    <div key={`${monthGroup.month}-${weekGroup.week}`}>
+                      <div className="mb-3">
+                        <span className="rounded-full border border-blue-100 bg-blue-50/70 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-blue-700">
+                          {weekGroup.week}
+                        </span>
                       </div>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
+
+                      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+                        {weekGroup.items.map((activity) => {
+                          const style = actionStyles[activity.action] || {
+                            label:
+                              activity.action?.replaceAll("_", " ") || "Activity",
+                            color: "bg-slate-100 text-slate-700 ring-slate-200",
+                            icon: Activity,
+                            iconColor: "text-slate-600",
+                            iconBg: "bg-slate-100",
+                          };
+                          const Icon = style.icon;
+
+                          return (
+                            <article
+                              key={activity.id}
+                              className="flex min-w-0 items-start gap-3 rounded-xl border border-slate-200/80 bg-white p-4 transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-[0_6px_18px_rgba(37,99,235,0.06)] sm:p-5"
+                            >
+                              <div
+                                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${style.iconBg} ${style.iconColor} ring-1 ring-inset ring-black/[0.03]`}
+                              >
+                                <Icon size={18} strokeWidth={2} />
+                              </div>
+
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span
+                                    className={`w-fit rounded-md px-2.5 py-1 text-[10px] font-bold tracking-wide ring-1 ring-inset ${style.color}`}
+                                  >
+                                    {style.label}
+                                  </span>
+                                  <span className="text-xs font-medium tabular-nums text-slate-400">
+                                    {formatDate(activity.createdAt)}
+                                  </span>
+                                </div>
+
+                                <p className="mt-3 break-words text-sm font-semibold leading-6 text-slate-800">
+                                  {activity.description}
+                                </p>
+
+                                <p className="mt-2 text-xs text-slate-500">
+                                  Performed by{" "}
+                                  <span className="font-semibold text-slate-700">
+                                    {activity.performedByName || "Unknown user"}
+                                  </span>
+                                </p>
+
+                                {(activity.projectName || activity.taskTitle) && (
+                                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
+                                    {activity.projectName && (
+                                      <span className="inline-flex items-center gap-1.5">
+                                        <FolderPlus size={13} className="text-blue-500" />
+                                        <span className="font-medium text-slate-600">
+                                          {activity.projectName}
+                                        </span>
+                                      </span>
+                                    )}
+
+                                    {activity.taskTitle && (
+                                      <span className="inline-flex items-center gap-1.5">
+                                        <ClipboardCheck size={13} className="text-blue-500" />
+                                        <span className="font-medium text-slate-600">
+                                          {activity.taskTitle}
+                                        </span>
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ))}
           </div>
         </div>
       )}

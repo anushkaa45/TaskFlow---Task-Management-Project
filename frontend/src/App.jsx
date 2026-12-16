@@ -18,6 +18,7 @@ import Calendar from "./pages/Calendar";
 import SettingsPage from "./pages/Settings";
 
 import Login from "./pages/Login";
+import Register from "./pages/Register";
 import OAuthCallback from "./pages/OAuthCallback";
 
 function App() {
@@ -39,16 +40,17 @@ function App() {
       {/* Login */}
       <Route
         path="/login"
-        element={
-          user ? <Navigate to="/dashboard" replace /> : <Login />
-        }
+        element={user ? <Navigate to="/dashboard" replace /> : <Login />}
+      />
+
+      {/* Registration */}
+      <Route
+        path="/register"
+        element={user ? <Navigate to="/dashboard" replace /> : <Register />}
       />
 
       {/* Google OAuth callback */}
-      <Route
-        path="/oauth/callback"
-        element={<OAuthCallback />}
-      />
+      <Route path="/oauth/callback" element={<OAuthCallback />} />
 
       {/* Protected application */}
       <Route
@@ -58,11 +60,7 @@ function App() {
             {dashboard ? (
               <DashboardLayout>
                 <Routes>
-                  <Route
-                    path="/dashboard"
-                    element={dashboard}
-                  />
-
+                  <Route path="/dashboard" element={dashboard} />
                   <Route path="/projects" element={<Projects />} />
                   <Route path="/tasks" element={<Tasks />} />
                   <Route path="/team" element={<Team />} />
@@ -70,7 +68,6 @@ function App() {
                   <Route path="/activity-logs" element={<ActivityLogs />} />
                   <Route path="/calendar" element={<Calendar />} />
                   <Route path="/settings" element={<SettingsPage />} />
-
                   <Route
                     path="*"
                     element={<Navigate to="/dashboard" replace />}

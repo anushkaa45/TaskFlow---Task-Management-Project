@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -7,6 +6,7 @@ import {
   Eye,
   EyeOff,
   ArrowRight,
+  ShieldCheck,
 } from "lucide-react";
 
 import authService from "../services/authService";
@@ -42,9 +42,7 @@ export default function Login() {
       const data = await authService.login(formData);
 
       if (!data.token) {
-        throw new Error(
-          "JWT token was not received from the server."
-        );
+        throw new Error("JWT token was not received from the server.");
       }
 
       // Store JWT
@@ -54,14 +52,11 @@ export default function Login() {
       const user = await refreshUser();
 
       if (!user) {
-        throw new Error(
-          "Unable to load your user profile."
-        );
+        throw new Error("Unable to load your user profile.");
       }
 
       // Redirect to role-based dashboard
       navigate("/dashboard", { replace: true });
-
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -80,17 +75,23 @@ export default function Login() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-surface px-4 py-10">
-      <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-50 px-4 py-10">
+      <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-sky-100/70 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-28 -right-20 h-80 w-80 rounded-full bg-blue-100/60 blur-3xl" />
 
+      <div className="relative w-full max-w-md rounded-3xl border border-slate-200 bg-white p-7 shadow-xl shadow-slate-200/60 sm:p-9">
         {/* Logo and Heading */}
         <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-slate-900">
-            Task<span className="text-indigo-600">Flow</span>
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-50 text-sky-700 ring-1 ring-sky-100">
+            <ShieldCheck size={27} strokeWidth={2.1} />
+          </div>
+
+          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
+            Task<span className="text-sky-700">Flow</span>
           </h1>
 
           <h2 className="mt-6 text-2xl font-bold text-slate-800">
-            Welcome back!
+            Welcome back
           </h2>
 
           <p className="mt-2 text-sm text-slate-500">
@@ -100,65 +101,73 @@ export default function Login() {
 
         {/* Email and Password Form */}
         <form onSubmit={handleSubmit} className="space-y-5">
-
           {/* Email */}
           <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700">
+            <label
+              htmlFor="login-email"
+              className="mb-2 block text-sm font-semibold text-slate-700"
+            >
               Email address
             </label>
 
-            <div className="flex items-center rounded-xl border border-slate-200 px-4 focus-within:border-indigo-500">
-              <Mail size={19} className="text-slate-400" />
+            <div className="flex items-center rounded-xl border border-slate-200 bg-white px-4 transition focus-within:border-sky-500 focus-within:ring-4 focus-within:ring-sky-50">
+              <Mail size={19} className="shrink-0 text-slate-400" />
 
               <input
+                id="login-email"
                 type="email"
                 name="email"
                 value={formData.email}
                 onChange={handleChange}
                 placeholder="you@example.com"
+                autoComplete="email"
                 required
-                className="w-full bg-transparent px-3 py-3 text-sm outline-none"
+                className="w-full bg-transparent px-3 py-3.5 text-sm text-slate-800 outline-none placeholder:text-slate-400"
               />
             </div>
           </div>
 
           {/* Password */}
           <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700">
+            <label
+              htmlFor="login-password"
+              className="mb-2 block text-sm font-semibold text-slate-700"
+            >
               Password
             </label>
 
-            <div className="flex items-center rounded-xl border border-slate-200 px-4 focus-within:border-indigo-500">
-              <Lock size={19} className="text-slate-400" />
+            <div className="flex items-center rounded-xl border border-slate-200 bg-white px-4 transition focus-within:border-sky-500 focus-within:ring-4 focus-within:ring-sky-50">
+              <Lock size={19} className="shrink-0 text-slate-400" />
 
               <input
+                id="login-password"
                 type={showPassword ? "text" : "password"}
                 name="password"
                 value={formData.password}
                 onChange={handleChange}
                 placeholder="Enter your password"
+                autoComplete="current-password"
                 required
-                className="w-full bg-transparent px-3 py-3 text-sm outline-none"
+                className="w-full bg-transparent px-3 py-3.5 text-sm text-slate-800 outline-none placeholder:text-slate-400"
               />
 
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="text-slate-400"
-                aria-label="Toggle password visibility"
+                className="rounded-md p-1 text-slate-400 transition hover:text-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                aria-label={showPassword ? "Hide password" : "Show password"}
               >
-                {showPassword ? (
-                  <EyeOff size={19} />
-                ) : (
-                  <Eye size={19} />
-                )}
+                {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
               </button>
             </div>
           </div>
 
           {/* Error Message */}
           {error && (
-            <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
+            <p
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-5 text-red-700"
+            >
               {error}
             </p>
           )}
@@ -167,10 +176,9 @@ export default function Login() {
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 py-3.5 font-semibold text-white shadow-sm shadow-sky-200 transition hover:bg-sky-700 focus:outline-none focus:ring-4 focus:ring-sky-100 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? "Signing in..." : "Sign In"}
-
             {!loading && <ArrowRight size={18} />}
           </button>
         </form>
@@ -178,11 +186,9 @@ export default function Login() {
         {/* Divider */}
         <div className="my-6 flex items-center gap-3">
           <div className="h-px flex-1 bg-slate-200" />
-
-          <span className="text-xs text-slate-400">
+          <span className="text-[11px] font-semibold tracking-wider text-slate-400">
             OR CONTINUE WITH
           </span>
-
           <div className="h-px flex-1 bg-slate-200" />
         </div>
 
@@ -190,7 +196,7 @@ export default function Login() {
         <button
           type="button"
           onClick={handleGoogleLogin}
-          className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+          className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white py-3.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-slate-100"
         >
           <svg
             viewBox="0 0 48 48"
@@ -216,22 +222,19 @@ export default function Login() {
               d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.44-4.88 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
             />
           </svg>
-
           Continue with Google
         </button>
 
         {/* Registration Link */}
-        <div className="mt-6 text-center text-sm text-slate-500">
+        <div className="mt-7 text-center text-sm text-slate-500">
           Don't have an account?{" "}
-
           <Link
             to="/register"
-            className="font-semibold text-indigo-600 hover:text-indigo-700"
+            className="font-semibold text-sky-700 transition hover:text-sky-800"
           >
             Create account
           </Link>
         </div>
-
       </div>
     </div>
   );

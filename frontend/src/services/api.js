@@ -1,3 +1,4 @@
+
 import axios from "axios";
 
 const api = axios.create({
@@ -16,6 +17,19 @@ api.interceptors.request.use(
     return config;
   },
   (error) => Promise.reject(error)
+);
+
+// Handle API response errors
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      // Remove invalid or expired token
+      localStorage.removeItem("taskflow_token");
+    }
+
+    return Promise.reject(error);
+  }
 );
 
 export default api;

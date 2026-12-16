@@ -229,7 +229,7 @@ export default function Calendar() {
         <div className="text-center">
           <Loader2
             size={32}
-            className="mx-auto animate-spin text-indigo-600"
+            className="mx-auto animate-spin text-blue-600"
           />
           <p className="mt-3 text-sm text-slate-500">
             Loading your calendar...
@@ -240,13 +240,13 @@ export default function Calendar() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-6">
 
       {/* Page Heading */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-100 text-blue-600">
               <CalendarDays size={25} />
             </div>
 
@@ -265,7 +265,8 @@ export default function Calendar() {
         <button
           type="button"
           onClick={fetchCalendarTasks}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+          disabled={loading}
+          className="inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <RefreshCw size={16} />
           Refresh
@@ -331,7 +332,7 @@ export default function Calendar() {
         </div>
 
         {/* Weekdays */}
-        <div className="grid grid-cols-7 border-b border-slate-100 bg-slate-50">
+        <div className="grid grid-cols-7 border-b border-blue-100 bg-sky-50/60">
           {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(
             (day) => (
               <div
@@ -362,16 +363,16 @@ export default function Calendar() {
                 key={index}
                 type="button"
                 onClick={() => setSelectedDate(dateKey)}
-                className={`min-h-[92px] border-b border-r border-slate-100 p-2 text-left transition hover:bg-indigo-50 sm:min-h-[110px] ${
+                className={`min-h-[92px] border-b border-r border-slate-100 p-2 text-left transition duration-150 hover:bg-sky-50/70 sm:min-h-[110px] ${
                   !isCurrentMonth ? "bg-slate-50/70" : "bg-white"
                 } ${
-                  isSelected ? "bg-indigo-50 ring-2 ring-inset ring-indigo-500" : ""
+                  isSelected ? "bg-blue-50 ring-2 ring-inset ring-blue-500" : ""
                 }`}
               >
                 <div
                   className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold ${
                     isToday
-                      ? "bg-indigo-600 text-white"
+                      ? "bg-blue-600 text-white"
                       : isCurrentMonth
                         ? "text-slate-700"
                         : "text-slate-300"
@@ -385,7 +386,7 @@ export default function Calendar() {
                     {dateTasks.slice(0, 2).map((task) => (
                       <div
                         key={task.id}
-                        className="truncate rounded-md bg-indigo-100 px-1.5 py-1 text-[9px] font-semibold text-indigo-700 sm:text-[11px]"
+                        className={`truncate rounded-md px-1.5 py-1 text-[9px] font-semibold sm:text-[11px] ${getStatusStyle(task.status)}`}
                       >
                         {task.title}
                       </div>
@@ -405,7 +406,7 @@ export default function Calendar() {
       </div>
 
       {/* Selected Day Tasks */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_3px_14px_rgba(15,23,42,0.04)] sm:p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-lg font-bold text-slate-800">
@@ -417,7 +418,7 @@ export default function Calendar() {
             </p>
           </div>
 
-          <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-700">
+          <span className="rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
             {selectedTasks.length} tasks
           </span>
         </div>
@@ -445,7 +446,7 @@ export default function Calendar() {
                 className="flex flex-col justify-between gap-3 rounded-xl border border-slate-100 p-4 sm:flex-row sm:items-center"
               >
                 <div className="flex min-w-0 items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-blue-600 ring-1 ring-inset ring-blue-100">
                     <FolderKanban size={19} />
                   </div>
 

@@ -67,39 +67,47 @@ export default function LandingPage() {
             />
 
             <span className="text-2xl font-extrabold tracking-tight">
-              Task<span className="text-blue-600">Flow</span>
+              Task<span className="text-sky-700">Flow</span>
             </span>
           </Link>
 
           <div className="hidden items-center gap-8 md:flex">
             <a
               href="#features"
-              className="text-sm font-medium text-slate-600 hover:text-blue-600"
+              className="text-sm font-medium text-slate-600 hover:text-sky-700"
             >
               Features
             </a>
 
             <a
               href="#about"
-              className="text-sm font-medium text-slate-600 hover:text-blue-600"
+              className="text-sm font-medium text-slate-600 hover:text-sky-700"
             >
               About
             </a>
           </div>
 
-          <Link
-            to="/login"
-            className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
-          >
-            Sign In
-            <ArrowRight size={17} />
-          </Link>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Link
+              to="/login"
+              className="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-sky-700 sm:px-4"
+            >
+              Sign In
+            </Link>
+            <Link
+              to="/register"
+              className="flex items-center gap-2 rounded-xl bg-sky-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-700 sm:px-5"
+            >
+              Get Started
+              <ArrowRight size={17} />
+            </Link>
+          </div>
 
         </div>
       </nav>
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-slate-50 via-blue-50 to-sky-100">
+      <section className="relative overflow-hidden bg-slate-50">
 
         {/* Reduced vertical spacing */}
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 py-12 md:grid-cols-2 md:py-16">
@@ -107,7 +115,7 @@ export default function LandingPage() {
           {/* Hero Content */}
           <div>
 
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-blue-700">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white px-4 py-2 text-sm font-semibold text-sky-800">
               <Zap size={16} />
               Simplify the way your team works
             </div>
@@ -117,7 +125,7 @@ export default function LandingPage() {
               <br />
               Work smarter.
               <br />
-              <span className="text-blue-600">
+              <span className="text-sky-700">
                 Achieve more.
               </span>
             </h1>
@@ -130,16 +138,16 @@ export default function LandingPage() {
             <div className="mt-9 flex flex-wrap gap-4">
 
               <Link
-                to="/login"
-                className="flex items-center gap-2 rounded-xl bg-blue-600 px-7 py-4 font-semibold text-white shadow-lg shadow-blue-200 transition hover:-translate-y-0.5 hover:bg-blue-700"
+                to="/register"
+                className="flex items-center gap-2 rounded-xl bg-sky-600 px-7 py-4 font-semibold text-white shadow-md shadow-sky-100 transition hover:-translate-y-0.5 hover:bg-sky-700"
               >
-                Get Started
+                Create Account
                 <ArrowRight size={19} />
               </Link>
 
               <a
                 href="#features"
-                className="rounded-xl border border-slate-300 bg-white px-7 py-4 font-semibold text-slate-700 transition hover:border-blue-400 hover:text-blue-600"
+                className="rounded-xl border border-slate-300 bg-white px-7 py-4 font-semibold text-slate-700 transition hover:border-sky-300 hover:text-sky-700"
               >
                 Explore Features
               </a>
@@ -149,12 +157,12 @@ export default function LandingPage() {
             <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-600">
 
               <span className="flex items-center gap-2">
-                <CheckCircle2 size={17} className="text-blue-600" />
+                <CheckCircle2 size={17} className="text-sky-700" />
                 Organized Workflows
               </span>
 
               <span className="flex items-center gap-2">
-                <CheckCircle2 size={17} className="text-blue-600" />
+                <CheckCircle2 size={17} className="text-sky-700" />
                 Team Collaboration
               </span>
 
@@ -165,9 +173,9 @@ export default function LandingPage() {
           {/* Dashboard Preview */}
           <div className="relative">
 
-            <div className="absolute -inset-5 rounded-[2rem] bg-blue-200/40 blur-3xl" />
+            <div className="absolute -inset-5 rounded-[2rem] bg-sky-100/60 blur-3xl" />
 
-            <div className="relative rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl shadow-blue-900/10 sm:p-7">
+            <div className="relative rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl shadow-slate-900/5 sm:p-7">
 
               <div className="flex items-center justify-between border-b border-slate-100 pb-5">
 
@@ -181,7 +189,7 @@ export default function LandingPage() {
                   </h2>
                 </div>
 
-                <div className="rounded-xl bg-blue-50 p-3 text-blue-600">
+                <div className="rounded-xl bg-sky-50 p-3 text-sky-700">
                   <LayoutDashboard size={24} />
                 </div>
 
@@ -221,14 +229,14 @@ export default function LandingPage() {
                     Project Progress
                   </h3>
 
-                  <span className="text-sm font-semibold text-blue-600">
+                  <span className="text-sm font-semibold text-sky-700">
                     75%
                   </span>
 
                 </div>
 
                 <div className="h-3 overflow-hidden rounded-full bg-slate-100">
-                  <div className="h-full w-3/4 rounded-full bg-blue-600" />
+                  <div className="h-full w-3/4 rounded-full bg-sky-600" />
                 </div>
 
                 <p className="mt-3 text-xs text-slate-500">
@@ -253,7 +261,7 @@ export default function LandingPage() {
 
           <div className="mx-auto max-w-2xl text-center">
 
-            <p className="font-semibold uppercase tracking-widest text-blue-600">
+            <p className="font-semibold uppercase tracking-widest text-sky-700">
               Features
             </p>
 
@@ -276,10 +284,10 @@ export default function LandingPage() {
               return (
                 <div
                   key={feature.title}
-                  className="rounded-2xl border border-slate-200 bg-white p-7 transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-100/60"
+                  className="rounded-2xl border border-slate-200 bg-white p-7 transition hover:-translate-y-1 hover:border-sky-200 hover:shadow-xl hover:shadow-sky-100/60"
                 >
 
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
                     <Icon size={24} />
                   </div>
 
@@ -309,7 +317,7 @@ export default function LandingPage() {
 
           <div>
 
-            <p className="font-semibold uppercase tracking-widest text-blue-600">
+            <p className="font-semibold uppercase tracking-widest text-sky-700">
               About TaskFlow
             </p>
 
@@ -342,7 +350,7 @@ export default function LandingPage() {
                 <div key={role} className="flex gap-3">
 
                   <CheckCircle2
-                    className="mt-1 shrink-0 text-blue-600"
+                    className="mt-1 shrink-0 text-sky-700"
                     size={20}
                   />
 
@@ -368,22 +376,22 @@ export default function LandingPage() {
       </section>
 
       {/* Call To Action */}
-      <section className="bg-gradient-to-r from-blue-700 to-sky-600 px-6 py-20 text-center text-white">
+      <section className="bg-sky-700 px-6 py-20 text-center text-white">
 
         <h2 className="text-3xl font-extrabold sm:text-4xl">
           Ready to organize your workflow?
         </h2>
 
-        <p className="mx-auto mt-4 max-w-xl leading-7 text-blue-100">
+        <p className="mx-auto mt-4 max-w-xl leading-7 text-sky-100">
           Sign in to your TaskFlow workspace and manage your projects
           more efficiently.
         </p>
 
         <Link
-          to="/login"
-          className="mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-7 py-4 font-bold text-blue-700 transition hover:bg-blue-50"
+          to="/register"
+          className="mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-7 py-4 font-bold text-sky-800 transition hover:bg-sky-50"
         >
-          Access TaskFlow
+          Create Your Account
           <ArrowRight size={18} />
         </Link>
 
