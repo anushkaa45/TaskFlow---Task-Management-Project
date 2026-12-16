@@ -214,7 +214,7 @@ public class TaskService {
                 NotificationType.TASK_ASSIGNED
         );
 
-        // Send professional task assignment email
+        // Send task assignment email
         emailService.sendEmail(
                 savedTask.getAssignedTo().getEmail(),
                 "New Task Assigned - TaskFlow",
@@ -239,25 +239,27 @@ public class TaskService {
         return mapToResponse(savedTask);
     }
 
-    // Get all tasks
-    // ADMIN sees all tasks.
-    // PROJECT_MANAGER sees tasks in projects they created or joined.
+    // Get all tasks based on current user's role
     @Transactional(readOnly = true)
     public List<TaskResponseDTO> getAllTasks() {
 
         String role = getCurrentRole();
+        Long currentUserId = getCurrentUserId();
 
+        // ADMIN can see all tasks
         if ("ADMIN".equals(role)) {
+
             return taskRepository.findAll()
                     .stream()
                     .map(this::mapToResponse)
                     .toList();
         }
 
+        // PROJECT_MANAGER can see tasks in accessible projects
         if ("PROJECT_MANAGER".equals(role)) {
 
             List<Long> projectIds = projectRepository
-                    .findProjectsForManager(getCurrentUserId())
+                    .findProjectsForManager(currentUserId)
                     .stream()
                     .map(Project::getId)
                     .toList();
@@ -272,8 +274,17 @@ public class TaskService {
                     .toList();
         }
 
+        // MEMBER can see only personally assigned tasks
+        if ("MEMBER".equals(role)) {
+
+            return taskRepository.findByAssignedTo_Id(currentUserId)
+                    .stream()
+                    .map(this::mapToResponse)
+                    .toList();
+        }
+
         throw new AccessDeniedException(
-                "You are not allowed to view all tasks");
+                "You are not allowed to view tasks");
     }
 
     // Get task by ID
@@ -286,6 +297,13 @@ public class TaskService {
                                 "Task not found with id: " + id));
 
         checkProjectViewAccess(task.getProject());
+
+        // Members can view only their assigned tasks
+        if ("MEMBER".equals(getCurrentRole())
+                && !task.getAssignedTo().getId().equals(getCurrentUserId())) {
+            throw new AccessDeniedException(
+                    "You can only view tasks assigned to you");
+        }
 
         return mapToResponse(task);
     }
@@ -301,8 +319,17 @@ public class TaskService {
 
         checkProjectViewAccess(project);
 
-        return taskRepository.findByProject_Id(projectId)
-                .stream()
+        List<Task> tasks = taskRepository.findByProject_Id(projectId);
+
+        if ("MEMBER".equals(getCurrentRole())) {
+            Long currentUserId = getCurrentUserId();
+
+            tasks = tasks.stream()
+                    .filter(task -> task.getAssignedTo().getId().equals(currentUserId))
+                    .toList();
+        }
+
+        return tasks.stream()
                 .map(this::mapToResponse)
                 .toList();
     }

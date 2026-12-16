@@ -1,4 +1,3 @@
-
 package com.taskflow.controller;
 
 import com.taskflow.dto.request.TaskRequestDTO;
@@ -252,7 +251,7 @@ public class TaskController {
                     )
             )
     })
-    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER', 'MEMBER')")
     @GetMapping
     public ResponseEntity<List<TaskResponseDTO>> getAllTasks() {
 
