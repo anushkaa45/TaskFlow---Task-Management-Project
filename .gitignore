@@ -1,3 +1,4 @@
+
 HELP.md
 target/
 .mvn/wrapper/maven-wrapper.jar
@@ -31,7 +32,6 @@ build/
 
 ### VS Code ###
 .vscode/
-/src/main/resources/application.properties
 
 # Environment variables and secrets
 .env
@@ -48,3 +48,9 @@ application.yml
 application.yaml
 *.pem
 *.key
+
+# Allow deployment configuration (uses environment variables)
+!/src/
+!/src/main/
+!/src/main/resources/
+!/src/main/resources/application.properties
