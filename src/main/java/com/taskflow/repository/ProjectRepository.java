@@ -2,6 +2,7 @@
 package com.taskflow.repository;
 
 import com.taskflow.entity.Project;
+import com.taskflow.entity.ProjectMember;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -19,11 +20,16 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
     // Find projects created by a user
     List<Project> findByCreatedBy_Id(Long userId);
 
-    // Find only projects created by the project manager
+    // Find projects created by or joined by the project manager
     @Query("""
         SELECT p
         FROM Project p
         WHERE p.createdBy.id = :managerId
+           OR p.id IN (
+               SELECT pm.project.id
+               FROM ProjectMember pm
+               WHERE pm.user.id = :managerId
+           )
         """)
     List<Project> findProjectsForManager(
             @Param("managerId") Long managerId

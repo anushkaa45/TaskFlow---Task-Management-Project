@@ -92,8 +92,8 @@ public class TaskService {
     }
 
     // Check whether the current user can manage a project's tasks.
-    // ADMIN: all projects.
-    // PROJECT_MANAGER: only projects created by them.
+// ADMIN: all projects.
+// PROJECT_MANAGER: projects they created or joined.
     private void checkProjectManagementAccess(Project project) {
 
         String role = getCurrentRole();
@@ -103,9 +103,18 @@ public class TaskService {
             return;
         }
 
-        if ("PROJECT_MANAGER".equals(role)
-                && project.getCreatedBy().getId().equals(currentUserId)) {
-            return;
+        if ("PROJECT_MANAGER".equals(role)) {
+
+            boolean isCreator = project.getCreatedBy().getId()
+                    .equals(currentUserId);
+
+            boolean isProjectMember =
+                    projectMemberRepository.existsByProject_IdAndUser_Id(
+                            project.getId(), currentUserId);
+
+            if (isCreator || isProjectMember) {
+                return;
+            }
         }
 
         throw new AccessDeniedException(
@@ -113,9 +122,9 @@ public class TaskService {
     }
 
     // Check whether the current user can view a project's tasks.
-    // ADMIN: all projects.
-    // PROJECT_MANAGER: only projects created by them.
-    // MEMBER: projects they belong to.
+// ADMIN: all projects.
+// PROJECT_MANAGER: projects they created or joined.
+// MEMBER: projects they belong to.
     private void checkProjectViewAccess(Project project) {
 
         String role = getCurrentRole();
@@ -125,9 +134,18 @@ public class TaskService {
             return;
         }
 
-        if ("PROJECT_MANAGER".equals(role)
-                && project.getCreatedBy().getId().equals(currentUserId)) {
-            return;
+        if ("PROJECT_MANAGER".equals(role)) {
+
+            boolean isCreator = project.getCreatedBy().getId()
+                    .equals(currentUserId);
+
+            boolean isProjectMember =
+                    projectMemberRepository.existsByProject_IdAndUser_Id(
+                            project.getId(), currentUserId);
+
+            if (isCreator || isProjectMember) {
+                return;
+            }
         }
 
         if ("MEMBER".equals(role)
@@ -139,7 +157,6 @@ public class TaskService {
         throw new AccessDeniedException(
                 "You are not allowed to view tasks in this project");
     }
-
     // Create a new task
     @Transactional
     public TaskResponseDTO createTask(TaskRequestDTO request) {
@@ -473,26 +490,32 @@ public class TaskService {
                     updatedTask
             );
 
-            notificationService.createNotification(
-                    updatedTask.getAssignedTo().getId(),
-                    "Your task " + updatedTask.getTitle()
-                            + " status has changed to "
-                            + updatedTask.getStatus(),
-                    NotificationType.TASK_STATUS_CHANGED
-            );
+            // Notify the assignee only when an ADMIN or PROJECT_MANAGER
+            // changes the task status. A MEMBER changing their own status
+            // should not receive a notification or email about their action.
+            if (!"MEMBER".equals(role)) {
 
-            emailService.sendEmail(
-                    updatedTask.getAssignedTo().getEmail(),
-                    "Task Status Updated - TaskFlow",
-                    "Hello " + updatedTask.getAssignedTo().getName() + ",\n\n"
-                            + "The status of your task has been updated.\n\n"
-                            + "Task: " + updatedTask.getTitle() + "\n"
-                            + "Project: " + updatedTask.getProject().getName() + "\n"
-                            + "New Status: " + updatedTask.getStatus() + "\n"
-                            + "Priority: " + updatedTask.getPriority() + "\n"
-                            + "Due Date: " + updatedTask.getDueDate() + "\n\n"
-                            + "Best regards,\nTaskFlow Team"
-            );
+                notificationService.createNotification(
+                        updatedTask.getAssignedTo().getId(),
+                        "Your task " + updatedTask.getTitle()
+                                + " status has changed to "
+                                + updatedTask.getStatus(),
+                        NotificationType.TASK_STATUS_CHANGED
+                );
+
+                emailService.sendEmail(
+                        updatedTask.getAssignedTo().getEmail(),
+                        "Task Status Updated - TaskFlow",
+                        "Hello " + updatedTask.getAssignedTo().getName() + ",\\n\\n"
+                                + "The status of your task has been updated.\\n\\n"
+                                + "Task: " + updatedTask.getTitle() + "\\n"
+                                + "Project: " + updatedTask.getProject().getName() + "\\n"
+                                + "New Status: " + updatedTask.getStatus() + "\\n"
+                                + "Priority: " + updatedTask.getPriority() + "\\n"
+                                + "Due Date: " + updatedTask.getDueDate() + "\\n\\n"
+                                + "Best regards,\\nTaskFlow Team"
+                );
+            }
         }
 
         if (!previousAssignee.getId()

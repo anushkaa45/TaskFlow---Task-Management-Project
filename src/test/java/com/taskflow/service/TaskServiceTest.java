@@ -129,17 +129,24 @@ class TaskServiceTest {
     }
 
     @Test
-    void memberCannotRetrieveAllTasks() {
+    void memberCanRetrieveOnlyAssignedTasks() {
 
         when(authenticatedUserService.getCurrentUserRole())
                 .thenReturn("MEMBER");
 
-        assertThrows(
-                AccessDeniedException.class,
-                () -> taskService.getAllTasks()
-        );
+        when(authenticatedUserService.getCurrentUserId())
+                .thenReturn(10L);
 
-        verifyNoInteractions(taskRepository);
+        when(taskRepository.findByAssignedTo_Id(10L))
+                .thenReturn(List.of());
+
+        List<TaskResponseDTO> result = taskService.getAllTasks();
+
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+
+        verify(taskRepository).findByAssignedTo_Id(10L);
+        verify(taskRepository, never()).findAll();
     }
 
     @Test

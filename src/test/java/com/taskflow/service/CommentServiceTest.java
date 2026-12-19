@@ -45,6 +45,9 @@ class CommentServiceTest {
     @Mock
     private AuthenticatedUserService authenticatedUserService;
 
+    @Mock
+    private ActivityLogService activityLogService;
+
     @InjectMocks
     private CommentService commentService;
 
@@ -461,6 +464,9 @@ class CommentServiceTest {
     void deleteComment_adminSuccess() {
 
         Comment comment = mock(Comment.class);
+        User currentUser = mock(User.class);
+        Task task = mock(Task.class);
+        Project project = mock(Project.class);
 
         when(commentRepository.findById(1L))
                 .thenReturn(Optional.of(comment));
@@ -471,9 +477,23 @@ class CommentServiceTest {
         when(authenticatedUserService.getCurrentUserId())
                 .thenReturn(10L);
 
+        when(userRepository.findById(10L))
+                .thenReturn(Optional.of(currentUser));
+
+        when(currentUser.getName()).thenReturn("Admin");
+        when(comment.getTask()).thenReturn(task);
+        when(task.getTitle()).thenReturn("Test Task");
+        when(task.getProject()).thenReturn(project);
+
         commentService.deleteComment(1L);
 
         verify(commentRepository).delete(comment);
+        verify(activityLogService).logActivity(
+                eq("TASK_COMMENT_DELETED"),
+                anyString(),
+                eq(project),
+                eq(task)
+        );
     }
 
     @Test
@@ -498,7 +518,12 @@ class CommentServiceTest {
 
         when(comment.getTask()).thenReturn(task);
         when(task.getProject()).thenReturn(project);
+        when(task.getTitle()).thenReturn("Test Task");
         when(project.getId()).thenReturn(5L);
+
+        when(userRepository.findById(10L))
+                .thenReturn(Optional.of(user));
+        when(user.getName()).thenReturn("Test User");
 
         when(projectMemberRepository
                 .existsByProject_IdAndUser_Id(5L, 10L))
@@ -528,8 +553,14 @@ class CommentServiceTest {
 
         when(comment.getTask()).thenReturn(task);
         when(task.getProject()).thenReturn(project);
+        when(task.getTitle()).thenReturn("Test Task");
         when(project.getCreatedBy()).thenReturn(creator);
         when(creator.getId()).thenReturn(10L);
+
+        User currentUser = mock(User.class);
+        when(userRepository.findById(10L))
+                .thenReturn(Optional.of(currentUser));
+        when(currentUser.getName()).thenReturn("Project Manager");
 
         commentService.deleteComment(1L);
 

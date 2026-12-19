@@ -39,6 +39,15 @@ class NotificationServiceTest {
     @InjectMocks
     private NotificationService notificationService;
 
+    // Mock an existing user
+    private void mockValidUser(Long userId) {
+        when(userRepository.existsById(userId)).thenReturn(true);
+    }
+
+    // --------------------------------------------------
+    // CREATE NOTIFICATION
+    // --------------------------------------------------
+
     @Test
     void createNotification_success() {
 
@@ -57,7 +66,6 @@ class NotificationServiceTest {
         when(notification.isRead()).thenReturn(false);
         when(notification.getRecipient()).thenReturn(user);
         when(user.getId()).thenReturn(10L);
-
         when(notification.getCreatedAt())
                 .thenReturn(java.time.LocalDateTime.now());
 
@@ -93,11 +101,17 @@ class NotificationServiceTest {
                 .save(any(Notification.class));
     }
 
+    // --------------------------------------------------
+    // GET USER NOTIFICATIONS
+    // --------------------------------------------------
+
     @Test
     void getUserNotifications_success() {
 
         Notification notification = mock(Notification.class);
         User user = mock(User.class);
+
+        mockValidUser(10L);
 
         when(authenticatedUserService.getCurrentUserId())
                 .thenReturn(10L);
@@ -127,6 +141,8 @@ class NotificationServiceTest {
     @Test
     void getUserNotifications_accessDenied() {
 
+        when(userRepository.existsById(20L)).thenReturn(true);
+
         when(authenticatedUserService.getCurrentUserId())
                 .thenReturn(10L);
 
@@ -140,10 +156,34 @@ class NotificationServiceTest {
     }
 
     @Test
+    void getUserNotifications_emptyList() {
+
+        mockValidUser(10L);
+
+        when(authenticatedUserService.getCurrentUserId())
+                .thenReturn(10L);
+
+        when(notificationRepository
+                .findByRecipient_IdOrderByCreatedAtDesc(10L))
+                .thenReturn(List.of());
+
+        List<NotificationResponseDTO> result =
+                notificationService.getUserNotifications(10L);
+
+        assertTrue(result.isEmpty());
+    }
+
+    // --------------------------------------------------
+    // GET UNREAD NOTIFICATIONS
+    // --------------------------------------------------
+
+    @Test
     void getUnreadNotifications_success() {
 
         Notification notification = mock(Notification.class);
         User user = mock(User.class);
+
+        mockValidUser(10L);
 
         when(authenticatedUserService.getCurrentUserId())
                 .thenReturn(10L);
@@ -174,6 +214,8 @@ class NotificationServiceTest {
     @Test
     void getUnreadNotifications_emptyList() {
 
+        mockValidUser(10L);
+
         when(authenticatedUserService.getCurrentUserId())
                 .thenReturn(10L);
 
@@ -188,7 +230,30 @@ class NotificationServiceTest {
     }
 
     @Test
+    void getUnreadNotifications_accessDenied() {
+
+        when(userRepository.existsById(20L)).thenReturn(true);
+
+        when(authenticatedUserService.getCurrentUserId())
+                .thenReturn(10L);
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> notificationService.getUnreadNotifications(20L)
+        );
+
+        verify(notificationRepository, never())
+                .findByRecipient_IdAndIsReadFalseOrderByCreatedAtDesc(anyLong());
+    }
+
+    // --------------------------------------------------
+    // GET UNREAD NOTIFICATION COUNT
+    // --------------------------------------------------
+
+    @Test
     void getUnreadNotificationCount_success() {
+
+        mockValidUser(10L);
 
         when(authenticatedUserService.getCurrentUserId())
                 .thenReturn(10L);
@@ -208,6 +273,8 @@ class NotificationServiceTest {
     @Test
     void getUnreadNotificationCount_zero() {
 
+        mockValidUser(10L);
+
         when(authenticatedUserService.getCurrentUserId())
                 .thenReturn(10L);
 
@@ -219,6 +286,27 @@ class NotificationServiceTest {
 
         assertEquals(0L, count);
     }
+
+    @Test
+    void getUnreadNotificationCount_accessDenied() {
+
+        when(userRepository.existsById(20L)).thenReturn(true);
+
+        when(authenticatedUserService.getCurrentUserId())
+                .thenReturn(10L);
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> notificationService.getUnreadNotificationCount(20L)
+        );
+
+        verify(notificationRepository, never())
+                .countByRecipient_IdAndIsReadFalse(anyLong());
+    }
+
+    // --------------------------------------------------
+    // MARK AS READ
+    // --------------------------------------------------
 
     @Test
     void markAsRead_success() {
@@ -294,11 +382,17 @@ class NotificationServiceTest {
                 .save(any(Notification.class));
     }
 
+    // --------------------------------------------------
+    // MARK ALL AS READ
+    // --------------------------------------------------
+
     @Test
     void markAllAsRead_success() {
 
         Notification notification1 = mock(Notification.class);
         Notification notification2 = mock(Notification.class);
+
+        mockValidUser(10L);
 
         when(authenticatedUserService.getCurrentUserId())
                 .thenReturn(10L);
@@ -320,6 +414,8 @@ class NotificationServiceTest {
     @Test
     void markAllAsRead_accessDenied() {
 
+        when(userRepository.existsById(20L)).thenReturn(true);
+
         when(authenticatedUserService.getCurrentUserId())
                 .thenReturn(10L);
 
@@ -333,6 +429,27 @@ class NotificationServiceTest {
 
         verify(notificationRepository, never()).saveAll(anyList());
     }
+
+    @Test
+    void markAllAsRead_emptyList() {
+
+        mockValidUser(10L);
+
+        when(authenticatedUserService.getCurrentUserId())
+                .thenReturn(10L);
+
+        when(notificationRepository
+                .findByRecipient_IdAndIsReadFalseOrderByCreatedAtDesc(10L))
+                .thenReturn(List.of());
+
+        notificationService.markAllAsRead(10L);
+
+        verify(notificationRepository).saveAll(List.of());
+    }
+
+    // --------------------------------------------------
+    // DELETE NOTIFICATION
+    // --------------------------------------------------
 
     @Test
     void deleteNotification_success() {
@@ -392,66 +509,4 @@ class NotificationServiceTest {
         verify(notificationRepository, never())
                 .delete(any(Notification.class));
     }
-
-    @Test
-    void getUserNotifications_emptyList() {
-
-        when(authenticatedUserService.getCurrentUserId())
-                .thenReturn(10L);
-
-        when(notificationRepository
-                .findByRecipient_IdOrderByCreatedAtDesc(10L))
-                .thenReturn(List.of());
-
-        List<NotificationResponseDTO> result =
-                notificationService.getUserNotifications(10L);
-
-        assertTrue(result.isEmpty());
-    }
-
-    @Test
-    void getUnreadNotifications_accessDenied() {
-
-        when(authenticatedUserService.getCurrentUserId())
-                .thenReturn(10L);
-
-        assertThrows(
-                AccessDeniedException.class,
-                () -> notificationService.getUnreadNotifications(20L)
-        );
-
-        verify(notificationRepository, never())
-                .findByRecipient_IdAndIsReadFalseOrderByCreatedAtDesc(anyLong());
-    }
-
-    @Test
-    void getUnreadNotificationCount_accessDenied() {
-
-        when(authenticatedUserService.getCurrentUserId())
-                .thenReturn(10L);
-
-        assertThrows(
-                AccessDeniedException.class,
-                () -> notificationService.getUnreadNotificationCount(20L)
-        );
-
-        verify(notificationRepository, never())
-                .countByRecipient_IdAndIsReadFalse(anyLong());
-    }
-
-    @Test
-    void markAllAsRead_emptyList() {
-
-        when(authenticatedUserService.getCurrentUserId())
-                .thenReturn(10L);
-
-        when(notificationRepository
-                .findByRecipient_IdAndIsReadFalseOrderByCreatedAtDesc(10L))
-                .thenReturn(List.of());
-
-        notificationService.markAllAsRead(10L);
-
-        verify(notificationRepository).saveAll(List.of());
-    }
 }
-
