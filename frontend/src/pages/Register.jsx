@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -22,7 +21,6 @@ export default function Register() {
     password: "",
     confirmPassword: "",
   });
-
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -76,51 +74,39 @@ export default function Register() {
     }
   };
 
-  const inputWrapper =
-    "flex items-center rounded-xl border border-slate-200 bg-white px-4 transition focus-within:border-blue-600 focus-within:ring-4 focus-within:ring-blue-50";
-
-  const inputStyle =
-    "w-full bg-transparent px-3 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400";
-
   return (
-    <div className="flex min-h-screen items-center justify-center overflow-y-auto bg-slate-50 px-4 py-6 sm:py-8">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-50 px-4 py-10">
+      <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-sky-100/70 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-28 -right-20 h-80 w-80 rounded-full bg-blue-100/60 blur-3xl" />
 
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/50 sm:p-7">
-
-        {/* Header */}
-        <div className="mb-5 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-700 ring-1 ring-blue-100">
-            <UserPlus size={25} strokeWidth={2.1} />
+      <div className="relative w-full max-w-md rounded-3xl border border-slate-200 bg-white p-7 shadow-xl shadow-slate-200/60 sm:p-9">
+        <div className="mb-7 text-center">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-50 text-sky-700 ring-1 ring-sky-100">
+            <UserPlus size={27} strokeWidth={2.1} />
           </div>
 
           <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
-            Task<span className="text-blue-700">Flow</span>
+            Task<span className="text-sky-700">Flow</span>
           </h1>
 
-          <h2 className="mt-3 text-xl font-bold text-slate-800">
+          <h2 className="mt-5 text-2xl font-bold text-slate-800">
             Create your account
           </h2>
-
-          <p className="mt-1.5 text-sm text-slate-500">
+          <p className="mt-2 text-sm text-slate-500">
             Get started and organize your work with TaskFlow.
           </p>
         </div>
 
-        {/* Registration Form */}
-        <form onSubmit={handleSubmit} className="space-y-3.5">
-
-          {/* Full Name */}
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label
               htmlFor="register-name"
-              className="mb-1.5 block text-sm font-semibold text-slate-700"
+              className="mb-2 block text-sm font-semibold text-slate-700"
             >
               Full name
             </label>
-
-            <div className={inputWrapper}>
-              <UserRound size={18} className="shrink-0 text-slate-400" />
-
+            <div className="flex items-center rounded-xl border border-slate-200 bg-white px-4 transition focus-within:border-sky-500 focus-within:ring-4 focus-within:ring-sky-50">
+              <UserRound size={19} className="shrink-0 text-slate-400" />
               <input
                 id="register-name"
                 type="text"
@@ -131,23 +117,20 @@ export default function Register() {
                 autoComplete="name"
                 maxLength={100}
                 required
-                className={inputStyle}
+                className="w-full bg-transparent px-3 py-3 text-sm text-slate-800 outline-none placeholder:text-slate-400"
               />
             </div>
           </div>
 
-          {/* Email */}
           <div>
             <label
               htmlFor="register-email"
-              className="mb-1.5 block text-sm font-semibold text-slate-700"
+              className="mb-2 block text-sm font-semibold text-slate-700"
             >
               Email address
             </label>
-
-            <div className={inputWrapper}>
-              <Mail size={18} className="shrink-0 text-slate-400" />
-
+            <div className="flex items-center rounded-xl border border-slate-200 bg-white px-4 transition focus-within:border-sky-500 focus-within:ring-4 focus-within:ring-sky-50">
+              <Mail size={19} className="shrink-0 text-slate-400" />
               <input
                 id="register-email"
                 type="email"
@@ -157,23 +140,20 @@ export default function Register() {
                 placeholder="you@example.com"
                 autoComplete="email"
                 required
-                className={inputStyle}
+                className="w-full bg-transparent px-3 py-3 text-sm text-slate-800 outline-none placeholder:text-slate-400"
               />
             </div>
           </div>
 
-          {/* Password */}
           <div>
             <label
               htmlFor="register-password"
-              className="mb-1.5 block text-sm font-semibold text-slate-700"
+              className="mb-2 block text-sm font-semibold text-slate-700"
             >
               Password
             </label>
-
-            <div className={inputWrapper}>
-              <Lock size={18} className="shrink-0 text-slate-400" />
-
+            <div className="flex items-center rounded-xl border border-slate-200 bg-white px-4 transition focus-within:border-sky-500 focus-within:ring-4 focus-within:ring-sky-50">
+              <Lock size={19} className="shrink-0 text-slate-400" />
               <input
                 id="register-password"
                 type={showPassword ? "text" : "password"}
@@ -183,13 +163,12 @@ export default function Register() {
                 placeholder="Create a password"
                 autoComplete="new-password"
                 required
-                className={inputStyle}
+                className="w-full bg-transparent px-3 py-3 text-sm text-slate-800 outline-none placeholder:text-slate-400"
               />
-
               <button
                 type="button"
                 onClick={() => setShowPassword((visible) => !visible)}
-                className="rounded-md p-1 text-slate-400 hover:text-blue-700"
+                className="rounded-md p-1 text-slate-400 transition hover:text-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-200"
                 aria-label={showPassword ? "Hide password" : "Show password"}
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -197,18 +176,15 @@ export default function Register() {
             </div>
           </div>
 
-          {/* Confirm Password */}
           <div>
             <label
               htmlFor="register-confirm-password"
-              className="mb-1.5 block text-sm font-semibold text-slate-700"
+              className="mb-2 block text-sm font-semibold text-slate-700"
             >
               Confirm password
             </label>
-
-            <div className={inputWrapper}>
-              <Lock size={18} className="shrink-0 text-slate-400" />
-
+            <div className="flex items-center rounded-xl border border-slate-200 bg-white px-4 transition focus-within:border-sky-500 focus-within:ring-4 focus-within:ring-sky-50">
+              <Lock size={19} className="shrink-0 text-slate-400" />
               <input
                 id="register-confirm-password"
                 type={showConfirmPassword ? "text" : "password"}
@@ -218,15 +194,14 @@ export default function Register() {
                 placeholder="Re-enter your password"
                 autoComplete="new-password"
                 required
-                className={inputStyle}
+                className="w-full bg-transparent px-3 py-3 text-sm text-slate-800 outline-none placeholder:text-slate-400"
               />
-
               <button
                 type="button"
                 onClick={() =>
                   setShowConfirmPassword((visible) => !visible)
                 }
-                className="rounded-md p-1 text-slate-400 hover:text-blue-700"
+                className="rounded-md p-1 text-slate-400 transition hover:text-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-200"
                 aria-label={
                   showConfirmPassword ? "Hide password" : "Show password"
                 }
@@ -240,38 +215,34 @@ export default function Register() {
             </div>
           </div>
 
-          {/* Error */}
           {error && (
             <p
               role="alert"
-              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700"
+              className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-5 text-red-700"
             >
               {error}
             </p>
           )}
 
-          {/* Submit */}
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 py-3 font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 py-3.5 font-semibold text-white shadow-sm shadow-sky-200 transition hover:bg-sky-700 focus:outline-none focus:ring-4 focus:ring-sky-100 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? "Creating account..." : "Create Account"}
             {!loading && <ArrowRight size={18} />}
           </button>
         </form>
 
-        {/* Login Link */}
-        <div className="mt-5 text-center text-sm text-slate-500">
+        <div className="mt-7 text-center text-sm text-slate-500">
           Already have an account?{" "}
           <Link
             to="/login"
-            className="font-semibold text-blue-700 transition hover:text-blue-900"
+            className="font-semibold text-sky-700 transition hover:text-sky-800"
           >
             Sign in
           </Link>
         </div>
-
       </div>
     </div>
   );

@@ -92,7 +92,8 @@ public class TaskService {
     }
 
     // Check whether the current user can manage a project's tasks.
-    // Managers can manage tasks in projects they created or joined.
+    // ADMIN: all projects.
+    // PROJECT_MANAGER: only projects created by them.
     private void checkProjectManagementAccess(Project project) {
 
         String role = getCurrentRole();
@@ -102,18 +103,9 @@ public class TaskService {
             return;
         }
 
-        if ("PROJECT_MANAGER".equals(role)) {
-
-            boolean isCreator = project.getCreatedBy().getId()
-                    .equals(currentUserId);
-
-            boolean isProjectMember =
-                    projectMemberRepository.existsByProject_IdAndUser_Id(
-                            project.getId(), currentUserId);
-
-            if (isCreator || isProjectMember) {
-                return;
-            }
+        if ("PROJECT_MANAGER".equals(role)
+                && project.getCreatedBy().getId().equals(currentUserId)) {
+            return;
         }
 
         throw new AccessDeniedException(
@@ -121,6 +113,9 @@ public class TaskService {
     }
 
     // Check whether the current user can view a project's tasks.
+    // ADMIN: all projects.
+    // PROJECT_MANAGER: only projects created by them.
+    // MEMBER: projects they belong to.
     private void checkProjectViewAccess(Project project) {
 
         String role = getCurrentRole();
@@ -130,18 +125,9 @@ public class TaskService {
             return;
         }
 
-        if ("PROJECT_MANAGER".equals(role)) {
-
-            boolean isCreator = project.getCreatedBy().getId()
-                    .equals(currentUserId);
-
-            boolean isProjectMember =
-                    projectMemberRepository.existsByProject_IdAndUser_Id(
-                            project.getId(), currentUserId);
-
-            if (isCreator || isProjectMember) {
-                return;
-            }
+        if ("PROJECT_MANAGER".equals(role)
+                && project.getCreatedBy().getId().equals(currentUserId)) {
+            return;
         }
 
         if ("MEMBER".equals(role)
@@ -161,14 +147,16 @@ public class TaskService {
         Project project = projectRepository.findById(request.getProjectId())
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
-                                "Project not found with id: " + request.getProjectId()));
+                                "Project not found with id: "
+                                        + request.getProjectId()));
 
         checkProjectManagementAccess(project);
 
         User user = userRepository.findById(request.getAssignedToUserId())
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
-                                "User not found with id: " + request.getAssignedToUserId()));
+                                "User not found with id: "
+                                        + request.getAssignedToUserId()));
 
         // The assigned user must belong to the project
         if (!projectMemberRepository.existsByProject_IdAndUser_Id(
@@ -210,7 +198,8 @@ public class TaskService {
         // Create in-app notification
         notificationService.createNotification(
                 savedTask.getAssignedTo().getId(),
-                "You have been assigned a new task: " + savedTask.getTitle(),
+                "You have been assigned a new task: "
+                        + savedTask.getTitle(),
                 NotificationType.TASK_ASSIGNED
         );
 
@@ -255,7 +244,7 @@ public class TaskService {
                     .toList();
         }
 
-        // PROJECT_MANAGER can see tasks in accessible projects
+        // PROJECT_MANAGER can see tasks in projects they created
         if ("PROJECT_MANAGER".equals(role)) {
 
             List<Long> projectIds = projectRepository
@@ -325,7 +314,8 @@ public class TaskService {
             Long currentUserId = getCurrentUserId();
 
             tasks = tasks.stream()
-                    .filter(task -> task.getAssignedTo().getId().equals(currentUserId))
+                    .filter(task ->
+                            task.getAssignedTo().getId().equals(currentUserId))
                     .toList();
         }
 
@@ -404,6 +394,8 @@ public class TaskService {
 
         } else {
 
+            // ADMIN can manage all tasks.
+            // PROJECT_MANAGER can manage only tasks in their own projects.
             checkProjectManagementAccess(task.getProject());
 
             task.setTitle(request.getTitle());
@@ -414,9 +406,11 @@ public class TaskService {
 
             // Reassign only when a different assignee ID is provided.
             if (request.getAssignedToUserId() != null
-                    && !request.getAssignedToUserId().equals(previousAssignee.getId())) {
+                    && !request.getAssignedToUserId()
+                    .equals(previousAssignee.getId())) {
 
-                User newAssignee = userRepository.findById(request.getAssignedToUserId())
+                User newAssignee = userRepository
+                        .findById(request.getAssignedToUserId())
                         .orElseThrow(() ->
                                 new ResourceNotFoundException(
                                         "User not found with id: "
@@ -444,7 +438,8 @@ public class TaskService {
                     + "' to '" + updatedTask.getTitle() + "'");
         }
 
-        if (!Objects.equals(previousDescription, updatedTask.getDescription())) {
+        if (!Objects.equals(previousDescription,
+                updatedTask.getDescription())) {
             changes.add("Description updated");
         }
 
@@ -481,7 +476,8 @@ public class TaskService {
             notificationService.createNotification(
                     updatedTask.getAssignedTo().getId(),
                     "Your task " + updatedTask.getTitle()
-                            + " status has changed to " + updatedTask.getStatus(),
+                            + " status has changed to "
+                            + updatedTask.getStatus(),
                     NotificationType.TASK_STATUS_CHANGED
             );
 
@@ -499,7 +495,8 @@ public class TaskService {
             );
         }
 
-        if (!previousAssignee.getId().equals(updatedTask.getAssignedTo().getId())) {
+        if (!previousAssignee.getId()
+                .equals(updatedTask.getAssignedTo().getId())) {
 
             User newAssignee = updatedTask.getAssignedTo();
 
@@ -514,7 +511,8 @@ public class TaskService {
 
             notificationService.createNotification(
                     newAssignee.getId(),
-                    "A task has been assigned to you: " + updatedTask.getTitle(),
+                    "A task has been assigned to you: "
+                            + updatedTask.getTitle(),
                     NotificationType.TASK_ASSIGNED
             );
 

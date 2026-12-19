@@ -35,9 +35,9 @@ import projectMemberService from "../services/projectMemberService";
 import activityLogService from "../services/activityLogService";
 
 const roleStyles = {
-  ADMIN: "bg-blue-100 text-blue-700",
-  PROJECT_MANAGER: "bg-sky-100 text-sky-700",
-  MEMBER: "bg-emerald-100 text-emerald-700",
+  ADMIN: "bg-sky-100 text-sky-700",
+  PROJECT_MANAGER: "bg-blue-100 text-blue-700",
+  MEMBER: "bg-blue-100 text-blue-700",
 };
 
 const roleFilters = [
@@ -470,12 +470,12 @@ export default function Team() {
   }
 
   return (
-    <div className="space-y-6 pb-6">
+    <div className="space-y-7">
 
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
+          <h1 className="text-3xl font-extrabold text-slate-900">
             Team
           </h1>
 
@@ -488,7 +488,7 @@ export default function Team() {
           type="button"
           onClick={() => fetchTeam(true)}
           disabled={refreshing}
-          className="flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm font-semibold text-blue-700 shadow-sm transition hover:bg-blue-50 disabled:opacity-50"
+          className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
         >
           {refreshing ? (
             <Loader2
@@ -529,7 +529,7 @@ export default function Team() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 
         {/* Total Members */}
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_3px_14px_rgba(15,23,42,0.045)] transition hover:shadow-md">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-slate-500">
@@ -548,7 +548,7 @@ export default function Team() {
         </div>
 
         {/* Administrators */}
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_3px_14px_rgba(15,23,42,0.045)] transition hover:shadow-md">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-slate-500">
@@ -560,14 +560,14 @@ export default function Team() {
               </h2>
             </div>
 
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-sky-100 text-sky-600">
               <ShieldCheck size={24} />
             </div>
           </div>
         </div>
 
         {/* Project Managers */}
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_3px_14px_rgba(15,23,42,0.045)] transition hover:shadow-md">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-slate-500">
@@ -586,7 +586,7 @@ export default function Team() {
         </div>
 
         {/* Members */}
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_3px_14px_rgba(15,23,42,0.045)] transition hover:shadow-md">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-slate-500">
@@ -607,7 +607,7 @@ export default function Team() {
       </div>
 
       {/* Search and Filters */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_3px_14px_rgba(15,23,42,0.045)] transition hover:shadow-md">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
 
         <div className="relative">
           <Search
@@ -622,7 +622,7 @@ export default function Team() {
               setSearchTerm(event.target.value)
             }
             placeholder="Search by name or email..."
-            className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           />
         </div>
 
@@ -704,13 +704,13 @@ export default function Team() {
             return (
               <div
                 key={member.id}
-                className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_3px_14px_rgba(15,23,42,0.045)] transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-[0_8px_22px_rgba(37,99,235,0.07)]"
+                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg"
               >
 
                 {/* Member Details */}
                 <div className="flex items-center gap-4">
 
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-blue-500 to-blue-600 text-lg font-extrabold text-white shadow-sm">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-blue-600 to-sky-500 text-lg font-extrabold text-white shadow-sm">
 
                     {photoUrl ? (
                       <img
@@ -766,7 +766,7 @@ export default function Team() {
 
                     Associated Projects
 
-                    <span className="ml-auto rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-blue-600">
+                    <span className="ml-auto rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-600">
                       {allProjects.length}
                     </span>
                   </div>
@@ -791,7 +791,7 @@ export default function Team() {
                             toggleProjects(member.id)
                           }
                           aria-expanded={isExpanded}
-                          className="rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-bold text-blue-600 transition hover:bg-blue-100"
+                          className="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-600 transition hover:bg-blue-100"
                         >
                           {isExpanded
                             ? "Show less"
@@ -821,7 +821,7 @@ export default function Team() {
                   <button
                     type="button"
                     onClick={() => openMemberActivity(member)}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 px-3 py-2.5 text-sm font-semibold text-blue-700 transition hover:bg-blue-50"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-sky-200 px-3 py-2.5 text-sm font-semibold text-sky-700 transition hover:bg-sky-50"
                   >
                     <Activity size={17} />
                     View Activity
@@ -883,7 +883,7 @@ export default function Team() {
               {/* Profile Identity */}
               <div className="border-b border-slate-100 p-6 text-center">
 
-                <div className="mx-auto flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-blue-500 to-blue-600 text-2xl font-extrabold text-white shadow-lg">
+                <div className="mx-auto flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-blue-600 to-sky-500 text-2xl font-extrabold text-white shadow-lg">
 
                   {memberPhotoUrls[
                     String(selectedMember.id)
@@ -976,7 +976,7 @@ export default function Team() {
                       </h4>
                     </div>
 
-                    <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-blue-600">
+                    <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-600">
                       {selectedMember.projects?.length || 0}
                     </span>
                   </div>
@@ -1015,7 +1015,7 @@ export default function Team() {
               <button
                 type="button"
                 onClick={() => openMemberActivity(selectedMember)}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white px-5 py-3 text-sm font-semibold text-blue-700 transition hover:bg-blue-50"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-sky-200 bg-white px-5 py-3 text-sm font-semibold text-sky-700 transition hover:bg-sky-50"
               >
                 <Activity size={17} />
                 View Member Activity
@@ -1049,7 +1049,7 @@ export default function Team() {
           >
             <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 p-4 sm:p-6">
               <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
                   <Activity size={22} />
                 </div>
                 <div className="min-w-0">
@@ -1068,7 +1068,7 @@ export default function Team() {
                   disabled={activityLoading || activityRefreshing}
                   aria-label="Refresh member activity"
                   title="Refresh activity"
-                  className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-sky-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {activityRefreshing ? <Loader2 size={19} className="animate-spin" /> : <RotateCw size={19} />}
                 </button>
@@ -1086,7 +1086,7 @@ export default function Team() {
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
               {activityLoading ? (
                 <div className="flex min-h-[220px] flex-col items-center justify-center gap-3 text-center">
-                  <Loader2 size={30} className="animate-spin text-blue-600" />
+                  <Loader2 size={30} className="animate-spin text-sky-600" />
                   <p className="text-sm font-medium text-slate-500">Loading member activity...</p>
                 </div>
               ) : activityError ? (
@@ -1122,17 +1122,17 @@ export default function Team() {
                 <div>
                   <div className="mb-5 flex items-center justify-between gap-3">
                     <p className="text-sm font-semibold text-slate-700">Activity history</p>
-                    <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
+                    <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700">
                       {activities.length} {activities.length === 1 ? "record" : "records"}
                     </span>
                   </div>
                   <div className="relative space-y-5 before:absolute before:bottom-3 before:left-[15px] before:top-3 before:w-px before:bg-slate-200">
                     {activities.map((activity, index) => (
                       <article key={activity.id ?? `${activity.createdAt}-${index}`} className="relative pl-10">
-                        <span className="absolute left-[8px] top-1 h-4 w-4 rounded-full border-2 border-blue-500 bg-white ring-4 ring-white" />
+                        <span className="absolute left-[8px] top-1 h-4 w-4 rounded-full border-2 border-sky-500 bg-white ring-4 ring-white" />
                         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="inline-flex max-w-full items-center rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-blue-700">
+                            <span className="inline-flex max-w-full items-center rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-sky-700">
                               {String(activity.action || "ACTIVITY").replaceAll("_", " ")}
                             </span>
                             <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
@@ -1185,7 +1185,7 @@ export default function Team() {
       )}
 
       {/* Footer */}
-      <div className="flex items-center gap-2 rounded-xl border border-indigo-100 bg-indigo-50 p-4 text-sm text-indigo-800">
+      <div className="flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-800">
         <Info size={18} />
 
         {isAdmin

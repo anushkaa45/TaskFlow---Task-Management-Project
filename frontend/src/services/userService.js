@@ -2,63 +2,73 @@
 import api from "./api";
 
 const userService = {
-  // Register a new MEMBER account
+  // Register a new user
   register: async (userData) => {
-    const response = await api.post("/users/register", userData);
-    return response.data;
+    const { data } = await api.post(
+      "/users/register",
+      userData
+    );
+
+    return data;
   },
 
   // Get currently logged-in user's profile
   getCurrentUser: async () => {
-    const response = await api.get("/users/me");
-    return response.data;
+    const { data } = await api.get("/users/me");
+
+    return data;
   },
 
   // Get all users (Admin)
   getAllUsers: async () => {
-    const response = await api.get("/users");
-    return response.data;
+    const { data } = await api.get("/users");
+
+    return data;
   },
 
-  // Update logged-in user's profile
+  // Update current user's profile
   updateCurrentUserProfile: async (profileData) => {
-    const response = await api.put(
+    const { data } = await api.put(
       "/users/me/profile",
       profileData
     );
 
-    return response.data;
+    return data;
   },
 
   // Upload or change profile photo
   uploadProfilePhoto: async (file) => {
     const formData = new FormData();
+
     formData.append("file", file);
 
-    const response = await api.put(
+    const { data } = await api.put(
       "/users/me/photo",
       formData
     );
 
-    return response.data;
+    return data;
   },
 
   // Remove profile photo
   removeProfilePhoto: async () => {
-    const response = await api.delete("/users/me/photo");
-    return response.data;
+    const { data } = await api.delete(
+      "/users/me/photo"
+    );
+
+    return data;
   },
 
-  // Retrieve profile photo as a Blob
+  // Retrieve profile photo as Blob
   getProfilePhoto: async (userId) => {
-    const response = await api.get(
+    const { data } = await api.get(
       `/users/${userId}/photo`,
       {
         responseType: "blob",
       }
     );
 
-    return response.data;
+    return data;
   },
 };
 

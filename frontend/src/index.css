@@ -2,24 +2,57 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand: #635bdb;
-  --color-brand-dark: #4f46c8;
-  --color-sidebar: #171a2b;
-  --color-surface: #f7f8fc;
+  /* Primary brand colors */
+  --color-brand: #2563eb;
+  --color-brand-dark: #1d4ed8;
+  --color-brand-light: #eff6ff;
+
+  /* Sidebar */
+  --color-sidebar: #0b1736;
+  --color-sidebar-hover: #172554;
+
+  /* Application surfaces */
+  --color-surface: #f8fafc;
+  --color-card: #ffffff;
+
+  /* Text */
+  --color-heading: #172033;
+  --color-body: #64748b;
+  --color-muted: #94a3b8;
+
+  /* Borders */
+  --color-border: #e2e8f0;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
   font-family: Inter, system-ui, sans-serif;
-  background: #f7f8fc;
-  color: #20243a;
+  background: #f8fafc;
+  color: #172033;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-button, input, textarea, select {
+button,
+input,
+textarea,
+select {
   font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background: #dbeafe;
+  color: #1e3a8a;
 }

@@ -2,20 +2,22 @@
 import api from "./api";
 
 const projectMemberService = {
-  // Get all members of a project
+  // Get all members assigned to a project
   getProjectMembers: async (projectId) => {
-    const response = await api.get(
+    const { data } = await api.get(
       `/projects/${projectId}/members`
     );
-    return response.data;
+
+    return data;
   },
 
   // Add a user to a project
   addMember: async (projectId, userId) => {
-    const response = await api.post(
+    const { data } = await api.post(
       `/projects/${projectId}/members/${userId}`
     );
-    return response.data;
+
+    return data;
   },
 
   // Remove a user from a project
