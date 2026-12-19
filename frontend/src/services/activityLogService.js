@@ -1,25 +1,38 @@
+
 import api from "./api";
 
 const activityLogService = {
+  // Fetch all workspace activities
   getAllActivities: async () => {
-    const response = await api.get("/activity-logs");
-    return response.data;
+    const { data } = await api.get("/activity-logs");
+    return data;
   },
 
+  // Fetch activities related to a project
   getProjectActivities: async (projectId) => {
-    const response = await api.get(`/activity-logs/project/${projectId}`);
-    return response.data;
+    const { data } = await api.get(
+      `/activity-logs/project/${projectId}`
+    );
+
+    return data;
   },
 
+  // Fetch activities related to a task
   getTaskActivities: async (taskId) => {
-    const response = await api.get(`/activity-logs/task/${taskId}`);
-    return response.data;
+    const { data } = await api.get(
+      `/activity-logs/task/${taskId}`
+    );
+
+    return data;
   },
 
-  // Get activities performed by a particular member
+  // Fetch activities performed by a particular user
   getUserActivities: async (userId) => {
-    const response = await api.get(`/activity-logs/user/${userId}`);
-    return response.data;
+    const { data } = await api.get(
+      `/activity-logs/user/${userId}`
+    );
+
+    return data;
   },
 };
 

@@ -69,7 +69,7 @@ public class NotificationService {
         return mapToResponse(savedNotification);
     }
 
-    // Get all notifications of a user
+    // Get all notifications of logged-in user
     @Transactional(readOnly = true)
     public List<NotificationResponseDTO> getUserNotifications(Long userId) {
 
@@ -125,7 +125,7 @@ public class NotificationService {
         return mapToResponse(updatedNotification);
     }
 
-    // Mark all notifications as read
+    // Mark all logged-in user's notifications as read
     @Transactional
     public void markAllAsRead(Long userId) {
 
@@ -155,8 +155,13 @@ public class NotificationService {
         notificationRepository.delete(notification);
     }
 
-    // Validate that the requested user is the logged-in user
+    // Validate logged-in user's identity
     private void validateCurrentUser(Long userId) {
+
+        if (userId == null || !userRepository.existsById(userId)) {
+            throw new ResourceNotFoundException(
+                    "User not found with ID: " + userId);
+        }
 
         Long currentUserId = authenticatedUserService.getCurrentUserId();
 

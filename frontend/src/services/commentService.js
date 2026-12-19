@@ -1,37 +1,61 @@
 
 import api from "./api";
 
-const commentService = {
-  // Add a comment to a task
-  addComment: async (commentData) => {
-    const response = await api.post("/comments", commentData);
-    return response.data;
+const taskService = {
+  // Fetch all tasks
+  getAllTasks: async () => {
+    const { data } = await api.get("/tasks");
+    return data;
   },
 
-  // Get all comments for a task
-  getCommentsByTask: async (taskId) => {
-    const response = await api.get(`/comments/task/${taskId}`);
-    return response.data;
+  // Fetch task by ID
+  getTaskById: async (id) => {
+    const { data } = await api.get(`/tasks/${id}`);
+    return data;
   },
 
-  // Get comments written by a user
-  getCommentsByUser: async (userId) => {
-    const response = await api.get(`/comments/user/${userId}`);
-    return response.data;
+  // Fetch tasks belonging to a project
+  getTasksByProject: async (projectId) => {
+    const { data } = await api.get(
+      `/tasks/project/${projectId}`
+    );
+
+    return data;
   },
 
-  // Update an existing comment
-  updateComment: async (commentId, content) => {
-    const response = await api.put(`/comments/${commentId}`, {
-      content,
-    });
-    return response.data;
+  // Fetch tasks assigned to a user
+  getTasksByUser: async (userId) => {
+    const { data } = await api.get(
+      `/tasks/user/${userId}`
+    );
+
+    return data;
   },
 
-  // Delete a comment
-  deleteComment: async (commentId) => {
-    await api.delete(`/comments/${commentId}`);
+  // Create a new task
+  createTask: async (taskData) => {
+    const { data } = await api.post(
+      "/tasks",
+      taskData
+    );
+
+    return data;
+  },
+
+  // Update an existing task
+  updateTask: async (id, taskData) => {
+    const { data } = await api.put(
+      `/tasks/${id}`,
+      taskData
+    );
+
+    return data;
+  },
+
+  // Delete a task
+  deleteTask: async (id) => {
+    await api.delete(`/tasks/${id}`);
   },
 };
 
-export default commentService;
+export default taskService;

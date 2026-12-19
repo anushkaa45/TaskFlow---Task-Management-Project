@@ -58,8 +58,8 @@ public class ProjectService {
         );
     }
 
-    // Check whether the current user can manage a project.
-    // Only ADMIN and the project creator can update/delete it.
+    // Check whether the current user can manage a project
+    // Only ADMIN and the project creator can update/delete it
     private void checkProjectManagementAccess(Project project) {
 
         String role = authenticatedUserService.getCurrentUserRole();
@@ -78,8 +78,7 @@ public class ProjectService {
                 "You are not allowed to manage this project");
     }
 
-    // Check whether the current user can view a project.
-    // A manager can view projects they created or joined.
+    // Check whether the current user can view a project
     private void checkProjectViewAccess(Project project) {
 
         String role = authenticatedUserService.getCurrentUserRole();
@@ -89,20 +88,13 @@ public class ProjectService {
             return;
         }
 
-        if ("PROJECT_MANAGER".equals(role)) {
-
-            boolean isCreator = project.getCreatedBy().getId()
-                    .equals(currentUserId);
-
-            boolean isProjectMember =
-                    projectMemberRepository.existsByProject_IdAndUser_Id(
-                            project.getId(), currentUserId);
-
-            if (isCreator || isProjectMember) {
-                return;
-            }
+        // Manager can view only projects they created
+        if ("PROJECT_MANAGER".equals(role)
+                && project.getCreatedBy().getId().equals(currentUserId)) {
+            return;
         }
 
+        // Member can view only projects assigned to them
         if ("MEMBER".equals(role)
                 && projectMemberRepository.existsByProject_IdAndUser_Id(
                 project.getId(), currentUserId)) {
@@ -164,22 +156,27 @@ public class ProjectService {
         String role = authenticatedUserService.getCurrentUserRole();
         Long currentUserId = authenticatedUserService.getCurrentUserId();
 
+        // ADMIN: View all projects
         if ("ADMIN".equals(role)) {
+
             return projectRepository.findAll()
                     .stream()
                     .map(this::mapToResponse)
                     .toList();
         }
 
+        // PROJECT_MANAGER: View only projects created by them
         if ("PROJECT_MANAGER".equals(role)) {
 
-            return projectRepository.findProjectsForManager(currentUserId)
+            return projectRepository.findByCreatedBy_Id(currentUserId)
                     .stream()
                     .map(this::mapToResponse)
                     .toList();
         }
 
+        // MEMBER: View only projects assigned to them
         if ("MEMBER".equals(role)) {
+
             return projectRepository.findAll()
                     .stream()
                     .filter(project ->
@@ -248,7 +245,7 @@ public class ProjectService {
 
         String projectName = project.getName();
 
-        // Record deletion before deleting the project.
+        // Record deletion before deleting the project
         activityLogService.logActivity(
                 "PROJECT_DELETED",
                 "Deleted project: " + projectName,

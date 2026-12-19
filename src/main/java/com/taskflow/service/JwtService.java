@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.util.Date;
+import java.util.Objects;
 import java.util.function.Function;
 
 @Service
@@ -24,24 +25,36 @@ public class JwtService {
     private long expiration;
 
     private SecretKey getSigningKey() {
+
         byte[] keyBytes = Decoders.BASE64.decode(secret);
+
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
     public String generateToken(UserDetails userDetails) {
+
+        if (expiration <= 0) {
+            throw new IllegalStateException(
+                    "JWT expiration must be greater than zero"
+            );
+        }
+
+        Date now = new Date();
+
         return Jwts.builder()
                 .subject(userDetails.getUsername())
                 .claim("roles", userDetails.getAuthorities()
                         .stream()
                         .map(authority -> authority.getAuthority())
                         .toList())
-                .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + expiration))
+                .issuedAt(now)
+                .expiration(new Date(now.getTime() + expiration))
                 .signWith(getSigningKey())
                 .compact();
     }
 
     public String extractUsername(String token) {
+
         return extractClaim(token, Claims::getSubject);
     }
 
@@ -53,6 +66,7 @@ public class JwtService {
     }
 
     private Claims extractAllClaims(String token) {
+
         return Jwts.parser()
                 .verifyWith(getSigningKey())
                 .build()
@@ -60,10 +74,20 @@ public class JwtService {
                 .getPayload();
     }
 
-    public boolean isTokenValid(String token, UserDetails userDetails) {
-        String username = extractUsername(token);
+    public boolean isTokenValid(
+            String token,
+            UserDetails userDetails) {
 
-        return username.equals(userDetails.getUsername())
-                && extractAllClaims(token).getExpiration().after(new Date());
+        Claims claims = extractAllClaims(token);
+
+        String username = claims.getSubject();
+        Date expirationDate = claims.getExpiration();
+
+        return Objects.equals(
+                username,
+                userDetails.getUsername()
+        )
+                && expirationDate != null
+                && expirationDate.after(new Date());
     }
 }

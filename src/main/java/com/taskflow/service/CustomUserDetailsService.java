@@ -10,13 +10,14 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.UUID;
-
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+
+    private final String GOOGLE_ONLY_PLACEHOLDER =
+            "GOOGLE_OAUTH_ACCOUNT_NO_PASSWORD";
 
     public CustomUserDetailsService(
             UserRepository userRepository,
@@ -30,19 +31,18 @@ public class CustomUserDetailsService implements UserDetailsService {
     public UserDetails loadUserByUsername(String email)
             throws UsernameNotFoundException {
 
-        User user = userRepository.findByEmail(email)
+        User user = userRepository.findByEmail(email.trim().toLowerCase())
                 .orElseThrow(() ->
                         new UsernameNotFoundException(
                                 "Invalid email or password"
                         )
                 );
 
-        // Handle Google-only accounts
         String storedPassword = user.getPassword();
 
-        if (storedPassword == null) {
+        if (storedPassword == null || storedPassword.isBlank()) {
             storedPassword = passwordEncoder.encode(
-                    UUID.randomUUID().toString()
+                    GOOGLE_ONLY_PLACEHOLDER
             );
         }
 

@@ -970,13 +970,27 @@ class TaskServiceIntegrationTest {
         assertEquals("Integration Test Task", response.get(0).getTitle());
     }
 
-    // TEST 38: Project manager cannot retrieve all tasks
+    // TEST 38: Project manager can retrieve tasks from accessible projects
     @Test
-    void getAllTasks_ShouldDenyProjectManager() {
+    void getAllTasks_ShouldReturnTasksFromAccessibleProjectsForProjectManager() {
 
-        assertThrows(
-                AccessDeniedException.class,
-                () -> taskService.getAllTasks()
+        TaskRequestDTO request =
+                createTaskRequest(project.getId(), member.getId());
+
+        request.setTitle("Manager Accessible Project Task");
+        taskService.createTask(request);
+
+        var response = taskService.getAllTasks();
+
+        assertNotNull(response);
+        assertEquals(1, response.size());
+        assertEquals(
+                "Manager Accessible Project Task",
+                response.get(0).getTitle()
+        );
+        assertEquals(
+                project.getId(),
+                response.get(0).getProjectId()
         );
     }
 

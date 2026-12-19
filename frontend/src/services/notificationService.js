@@ -1,30 +1,34 @@
 
 import api from "./api";
 
-// Get all notifications of logged-in user
+// Get all notifications for the logged-in user
 export const getMyNotifications = async () => {
-  const response = await api.get("/notifications/me");
-  return response.data;
+  const { data } = await api.get("/notifications/me");
+  return data;
 };
 
 // Get unread notifications
 export const getUnreadNotifications = async () => {
-  const response = await api.get("/notifications/me/unread");
-  return response.data;
+  const { data } = await api.get("/notifications/me/unread");
+  return data;
 };
 
 // Get unread notification count
 export const getUnreadCount = async () => {
-  const response = await api.get("/notifications/me/unread/count");
-  return response.data;
+  const { data } = await api.get(
+    "/notifications/me/unread/count"
+  );
+
+  return data;
 };
 
-// Mark one notification as read
+// Mark a notification as read
 export const markNotificationAsRead = async (notificationId) => {
-  const response = await api.patch(
+  const { data } = await api.patch(
     `/notifications/${notificationId}/read`
   );
-  return response.data;
+
+  return data;
 };
 
 // Mark all notifications as read
@@ -32,7 +36,7 @@ export const markAllNotificationsAsRead = async () => {
   await api.patch("/notifications/me/read-all");
 };
 
-// Delete notification
+// Delete a notification
 export const deleteNotification = async (notificationId) => {
   await api.delete(`/notifications/${notificationId}`);
 };
