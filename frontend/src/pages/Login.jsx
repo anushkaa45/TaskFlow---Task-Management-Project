@@ -70,8 +70,7 @@ export default function Login() {
 
   // Google OAuth login
   const handleGoogleLogin = () => {
-    window.location.href =
-      "http://localhost:8080/oauth2/authorization/google";
+   window.location.href = "https://taskflow-backend-kjne.onrender.com/oauth2/authorization/google";
   };
 
   return (
