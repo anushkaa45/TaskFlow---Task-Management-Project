@@ -5,6 +5,7 @@ import com.taskflow.service.GoogleOidcUserService;
 
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -34,6 +35,9 @@ public class SecurityConfig {
     private final GoogleOidcUserService googleOidcUserService;
     private final GoogleOAuth2SuccessHandler googleSuccessHandler;
 
+    @Value("${FRONTEND_URL:http://localhost:5173}")
+    private String frontendUrl;
+
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthenticationFilter,
             CustomAuthenticationEntryPoint authenticationEntryPoint,
@@ -48,14 +52,17 @@ public class SecurityConfig {
         this.googleSuccessHandler = googleSuccessHandler;
     }
 
-    // CORS configuration for React frontend
+    // CORS configuration for local and deployed React frontend
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowedOrigins(
-                List.of("http://localhost:5173")
+                List.of(
+                        "http://localhost:5173",
+                        frontendUrl
+                )
         );
 
         configuration.setAllowedMethods(
