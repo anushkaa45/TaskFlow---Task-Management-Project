@@ -140,6 +140,7 @@ public class SecurityConfig {
                                 "/api/users/register",
                                 "/api/auth/**",
                                 "/auth/**",
+                                "/actuator/health",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/v3/api-docs/**"
